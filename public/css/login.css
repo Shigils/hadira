@@ -25,8 +25,8 @@
 .login-form .sub { margin-top: 8px; font-size: 15px; color: var(--text-body); }
 
 .role-tabs { display: flex; gap: 4px; padding: 4px; margin-top: 28px; background: var(--line); border-radius: 14px; }
-.role-tabs button { flex: 1; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--text-body); }
-.role-tabs button.active { background: #fff; color: var(--teal-700); box-shadow: 0 1px 3px #1e2a3214; }
+.role-tabs button, .role-tabs a { flex: 1; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--text-body); }
+.role-tabs button.active, .role-tabs a.active { background: #fff; color: var(--teal-700); box-shadow: 0 1px 3px #1e2a3214; }
 
 .login-form .field { margin-top: 22px; }
 .login-form .field + .field { margin-top: 23px; }

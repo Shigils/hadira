@@ -12,14 +12,22 @@ class AuthController extends Controller
 {
     public function showLogin(Request $request): View
     {
-        return view('auth.login', ['peran' => $request->query('peran', 'karyawan')]);
+        $peran = in_array($request->query('peran'), ['karyawan', 'admin'], true)
+            ? (string) $request->query('peran')
+            : 'karyawan';
+
+        return view('auth.login', [
+            'peran' => $peran,
+            'lihatSandi' => $request->boolean('lihat_sandi'),
+            'bantuan' => $request->query('bantuan'),
+        ]);
     }
 
     public function login(Request $request): RedirectResponse
     {
         $request->validate([
             'email' => ['required', 'email'],
-            'password' => ['required'],
+            'password' => ['required', 'string'],
             'peran' => ['nullable', Rule::in(['karyawan', 'admin'])],
         ], [
             'email.required' => 'Email wajib diisi.',
@@ -27,29 +35,35 @@ class AuthController extends Controller
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
-        if (! Auth::attempt($request->only('email', 'password'), $request->boolean('ingat'))) {
+        $ingat = $request->boolean('remember') || $request->boolean('ingat');
+
+        if (! Auth::attempt($request->only('email', 'password'), $ingat)) {
             return back()
                 ->withErrors(['email' => 'Email atau kata sandi salah.'])
                 ->onlyInput('email', 'peran');
         }
 
         $request->session()->regenerate();
+
         $pengguna = $request->user();
+        $pengguna->loadMissing('jabatan');
 
         if (! $pengguna->aktif) {
             return $this->tolak($request, 'Akun Anda tidak aktif. Hubungi HR.');
         }
 
-        $peran = $request->input('peran', 'karyawan');
-        $jabatan = $pengguna->jabatan->nama;
+        $peran = (string) $request->input('peran', 'karyawan');
         $sesuai = $peran === 'admin'
-            ? in_array($jabatan, ['admin', 'manager'], true)
-            : $jabatan === 'karyawan';
+            ? $pengguna->adalahAdmin()
+            : ! $pengguna->adalahAdmin();
 
         if (! $sesuai) {
-            return $this->tolak($request, $peran === 'admin'
-                ? 'Akun ini bukan akun admin. Pilih tab Karyawan.'
-                : 'Akun ini bukan akun karyawan. Pilih tab Admin.');
+            return $this->tolak(
+                $request,
+                $peran === 'admin'
+                    ? 'Akun ini bukan akun admin. Pilih tab Karyawan.'
+                    : 'Akun ini bukan akun karyawan. Pilih tab Admin.',
+            );
         }
 
         return redirect()->intended(route('dashboard'));

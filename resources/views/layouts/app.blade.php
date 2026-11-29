@@ -1,13 +1,7 @@
 @extends('layouts.base')
 
 @php
-    // Data pengguna sementara. Backend tinggal mengirim $user dari controller.
-    $admin = ($role ?? 'employee') === 'admin';
-    $user = $user ?? [
-        'name' => 'Ayu Lestari',
-        'initials' => 'AL',
-        'position' => $admin ? 'Administrator' : 'UI/UX Designer',
-    ];
+    $penggunaAktif = auth()->user();
 @endphp
 
 @section('body')
@@ -21,22 +15,38 @@
                 <p>@yield('subheading')</p>
             </div>
             <div class="head-actions">
-                <button class="bell" type="button" aria-label="Notifikasi"><x-icon name="bell" :size="20" /></button>
-                <div class="user-pill">
-                    <span class="avatar">{{ $user['initials'] }}</span>
-                    <div class="meta"><strong>{{ $user['name'] }}</strong><small>{{ $user['position'] }}</small></div>
-                    <x-icon name="chevron-down" :size="16" />
-                </div>
+                @hasSection('head_action')
+                    @yield('head_action')
+                @endif
+
+                <details class="popover-wrap">
+                    <summary class="bell" aria-label="Notifikasi">
+                        <x-icon name="bell" :size="20" />
+                    </summary>
+                    <div class="popover-panel">
+                        <h4>Notifikasi</h4>
+                        <p>Semua catatan kehadiran dan jadwal kerja kamu telah tersinkronisasi di server.</p>
+                    </div>
+                </details>
+
+                <a href="{{ route('profil.edit') }}" class="user-pill">
+                    <span class="avatar">{{ $penggunaAktif->inisial }}</span>
+                    <div class="meta">
+                        <strong>{{ $penggunaAktif->nama }}</strong>
+                        <small>{{ $penggunaAktif->label_posisi }}</small>
+                    </div>
+                </a>
             </div>
         </header>
 
         <main class="page-body">
+            @include('partials.flash')
             @yield('content')
         </main>
 
         <footer class="page-foot">
-            <span>© 2026 Hadira. Semua hak dilindungi.</span>
-            <span>Waktu Indonesia Barat (WIB)</span>
+            <span>© {{ now()->year }} Hadira. Semua hak dilindungi.</span>
+            <span>Waktu Indonesia Barat (WIB) · {{ now()->format('H:i') }}</span>
         </footer>
     </div>
 </div>

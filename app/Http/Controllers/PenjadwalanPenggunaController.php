@@ -22,16 +22,18 @@ class PenjadwalanPenggunaController extends Controller
             'sampai' => ['nullable', 'date', 'after_or_equal:dari'],
         ]);
 
-        $dari = $request->input('dari', today()->startOfMonth()->toDateString());
-        $sampai = $request->input('sampai', today()->endOfMonth()->toDateString());
+        $dari = (string) $request->input('dari', today()->startOfMonth()->toDateString());
+        $sampai = (string) $request->input('sampai', today()->endOfMonth()->toDateString());
 
-        $penjadwalans = PenjadwalanPengguna::with(['pengguna', 'jadwal', 'status', 'kehadiran'])
+        $penjadwalans = PenjadwalanPengguna::query()
+            ->with(['pengguna.jabatan', 'jadwal', 'status', 'kehadiran'])
             ->whereBetween('tanggal', [$dari, $sampai])
             ->when($request->pengguna_id, fn ($q, $id) => $q->where('pengguna_id', $id))
             ->when($request->jadwal_id, fn ($q, $id) => $q->where('jadwal_id', $id))
             ->when($request->status_id, fn ($q, $id) => $q->where('status_id', $id))
             ->orderByDesc('tanggal')
-            ->paginate(15)
+            ->orderByDesc('id')
+            ->paginate(12)
             ->withQueryString();
 
         return view('penjadwalan.index', $this->pilihan() + compact('penjadwalans', 'dari', 'sampai'));
@@ -53,6 +55,7 @@ class PenjadwalanPenggunaController extends Controller
             'status_id' => ['required', 'exists:status_jadwals,id'],
             'tanggal' => ['required', 'date'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal'],
+            'catatan' => ['nullable', 'string', 'max:255'],
         ]);
 
         $periode = CarbonPeriod::create($data['tanggal'], $data['tanggal_selesai'] ?? $data['tanggal']);
@@ -66,23 +69,26 @@ class PenjadwalanPenggunaController extends Controller
         $dibuat = 0;
         $dilewati = 0;
 
-        DB::transaction(function () use ($data, $periode, &$dibuat, &$dilewati) {
+        DB::transaction(function () use ($data, $periode, &$dibuat, &$dilewati): void {
             foreach ($data['pengguna_id'] as $penggunaId) {
                 foreach ($periode as $tanggal) {
-                    $sudahAda = PenjadwalanPengguna::where('pengguna_id', $penggunaId)
+                    $sudahAda = PenjadwalanPengguna::query()
+                        ->where('pengguna_id', $penggunaId)
                         ->whereDate('tanggal', $tanggal)
                         ->exists();
 
                     if ($sudahAda) {
                         $dilewati++;
+
                         continue;
                     }
 
-                    PenjadwalanPengguna::create([
+                    PenjadwalanPengguna::query()->create([
                         'pengguna_id' => $penggunaId,
                         'jadwal_id' => $data['jadwal_id'],
                         'status_id' => $data['status_id'],
                         'tanggal' => $tanggal->toDateString(),
+                        'catatan' => $data['catatan'] ?? null,
                     ]);
                     $dibuat++;
                 }
@@ -91,7 +97,7 @@ class PenjadwalanPenggunaController extends Controller
 
         $pesan = "{$dibuat} jadwal berhasil ditugaskan.";
         if ($dilewati > 0) {
-            $pesan .= " {$dilewati} dilewati karena karyawan sudah punya jadwal di tanggal tersebut.";
+            $pesan .= " {$dilewati} dilewati karena karyawan sudah memiliki jadwal pada tanggal tersebut.";
         }
 
         return redirect()->route('penjadwalan.index')->with('success', $pesan);
@@ -99,7 +105,7 @@ class PenjadwalanPenggunaController extends Controller
 
     public function edit(PenjadwalanPengguna $penjadwalan): View
     {
-        $penjadwalan->load('pengguna');
+        $penjadwalan->load('pengguna.jabatan');
 
         return view('penjadwalan.edit', $this->pilihan() + compact('penjadwalan'));
     }
@@ -116,6 +122,7 @@ class PenjadwalanPenggunaController extends Controller
                     ->where('pengguna_id', $penjadwalan->pengguna_id)
                     ->ignore($penjadwalan->id),
             ],
+            'catatan' => ['nullable', 'string', 'max:255'],
         ]);
 
         if ($penjadwalan->kehadiran()->exists()
@@ -135,7 +142,7 @@ class PenjadwalanPenggunaController extends Controller
     {
         if ($penjadwalan->kehadiran()->exists()) {
             return back()->withErrors([
-                'penjadwalan' => 'Jadwal ini sudah memiliki data kehadiran, jadi tidak bisa dihapus.',
+                'penjadwalan' => 'Jadwal ini sudah memiliki data kehadiran, sehingga tidak dapat dihapus.',
             ]);
         }
 
@@ -147,24 +154,31 @@ class PenjadwalanPenggunaController extends Controller
 
     public function saya(Request $request): View
     {
-        $jadwalSaya = PenjadwalanPengguna::with(['jadwal', 'status', 'kehadiran'])
+        $jadwalSaya = PenjadwalanPengguna::query()
+            ->with(['jadwal', 'status', 'kehadiran'])
             ->where('pengguna_id', $request->user()->id)
             ->whereDate('tanggal', '>=', today())
             ->orderBy('tanggal')
-            ->paginate(15);
+            ->orderBy('id')
+            ->paginate(10);
 
         return view('penjadwalan.saya', compact('jadwalSaya'));
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function pilihan(): array
     {
         return [
-            'penggunas' => Pengguna::where('aktif', true)
+            'penggunas' => Pengguna::query()
+                ->with('jabatan')
+                ->where('aktif', true)
                 ->whereHas('jabatan', fn ($q) => $q->where('nama', 'karyawan'))
                 ->orderBy('nama')
                 ->get(),
-            'jadwals' => Jadwal::orderBy('jam_masuk')->get(),
-            'statuses' => StatusJadwal::orderBy('id')->get(),
+            'jadwals' => Jadwal::query()->orderBy('jam_masuk')->get(),
+            'statuses' => StatusJadwal::query()->orderBy('id')->get(),
         ];
     }
 }

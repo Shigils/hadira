@@ -1,170 +1,124 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Models;
 
-use App\Models\Jadwal;
-use App\Models\Pengguna;
-use App\Models\PenjadwalanPengguna;
-use App\Models\StatusJadwal;
-use Carbon\CarbonPeriod;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
-use Illuminate\View\View;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
-class PenjadwalanPenggunaController extends Controller
+class PenjadwalanPengguna extends Model
 {
-    public function index(Request $request): View
+    public $timestamps = false;
+
+    protected $table = 'penjadwalan_penggunas';
+
+    protected $fillable = [
+        'pengguna_id',
+        'jadwal_id',
+        'status_id',
+        'tanggal',
+        'catatan',
+    ];
+
+    protected function tanggal(): Attribute
     {
-        $request->validate([
-            'dari' => ['nullable', 'date'],
-            'sampai' => ['nullable', 'date', 'after_or_equal:dari'],
-        ]);
-
-        $dari = $request->input('dari', today()->startOfMonth()->toDateString());
-        $sampai = $request->input('sampai', today()->endOfMonth()->toDateString());
-
-        $penjadwalans = PenjadwalanPengguna::with(['pengguna', 'jadwal', 'status', 'kehadiran'])
-            ->whereBetween('tanggal', [$dari, $sampai])
-            ->when($request->pengguna_id, fn ($q, $id) => $q->where('pengguna_id', $id))
-            ->when($request->jadwal_id, fn ($q, $id) => $q->where('jadwal_id', $id))
-            ->when($request->status_id, fn ($q, $id) => $q->where('status_id', $id))
-            ->orderByDesc('tanggal')
-            ->paginate(15)
-            ->withQueryString();
-
-        return view('penjadwalan.index', $this->pilihan() + compact('penjadwalans', 'dari', 'sampai'));
+        return Attribute::make(
+            get: fn (mixed $value): ?Carbon => $value !== null ? Carbon::parse($value)->startOfDay() : null,
+            set: fn (mixed $value): ?string => $value !== null ? Carbon::parse($value)->toDateString() : null,
+        );
     }
 
-    public function create(): View
+    public function pengguna(): BelongsTo
     {
-        return view('penjadwalan.create', $this->pilihan());
+        return $this->belongsTo(Pengguna::class);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function jadwal(): BelongsTo
     {
-        $request->merge(['pengguna_id' => (array) $request->input('pengguna_id', [])]);
+        return $this->belongsTo(Jadwal::class);
+    }
 
-        $data = $request->validate([
-            'pengguna_id' => ['required', 'array', 'min:1'],
-            'pengguna_id.*' => ['integer', 'exists:penggunas,id'],
-            'jadwal_id' => ['required', 'exists:jadwals,id'],
-            'status_id' => ['required', 'exists:status_jadwals,id'],
-            'tanggal' => ['required', 'date'],
-            'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal'],
-        ]);
+    public function status(): BelongsTo
+    {
+        return $this->belongsTo(StatusJadwal::class, 'status_id');
+    }
 
-        $periode = CarbonPeriod::create($data['tanggal'], $data['tanggal_selesai'] ?? $data['tanggal']);
+    public function kehadiran(): HasOne
+    {
+        return $this->hasOne(Kehadiran::class, 'penjadwalan_pengguna_id');
+    }
 
-        if ($periode->count() > 31) {
-            return back()->withInput()->withErrors([
-                'tanggal_selesai' => 'Rentang tanggal maksimal 31 hari.',
-            ]);
-        }
-
-        $dibuat = 0;
-        $dilewati = 0;
-
-        DB::transaction(function () use ($data, $periode, &$dibuat, &$dilewati) {
-            foreach ($data['pengguna_id'] as $penggunaId) {
-                foreach ($periode as $tanggal) {
-                    $sudahAda = PenjadwalanPengguna::where('pengguna_id', $penggunaId)
-                        ->whereDate('tanggal', $tanggal)
-                        ->exists();
-
-                    if ($sudahAda) {
-                        $dilewati++;
-                        continue;
-                    }
-
-                    PenjadwalanPengguna::create([
-                        'pengguna_id' => $penggunaId,
-                        'jadwal_id' => $data['jadwal_id'],
-                        'status_id' => $data['status_id'],
-                        'tanggal' => $tanggal->toDateString(),
-                    ]);
-                    $dibuat++;
-                }
+    protected function terlambat(): Attribute
+    {
+        return Attribute::get(function (): bool {
+            if (! $this->kehadiran?->waktu_masuk || ! $this->jadwal?->jam_masuk) {
+                return false;
             }
+
+            return $this->kehadiran->waktu_masuk->format('H:i') > substr((string) $this->jadwal->jam_masuk, 0, 5);
         });
-
-        $pesan = "{$dibuat} jadwal berhasil ditugaskan.";
-        if ($dilewati > 0) {
-            $pesan .= " {$dilewati} dilewati karena karyawan sudah punya jadwal di tanggal tersebut.";
-        }
-
-        return redirect()->route('penjadwalan.index')->with('success', $pesan);
     }
 
-    public function edit(PenjadwalanPengguna $penjadwalan): View
+    protected function statusTampil(): Attribute
     {
-        $penjadwalan->load('pengguna');
+        return Attribute::get(function (): string {
+            $namaStatus = $this->status?->nama ?? '';
 
-        return view('penjadwalan.edit', $this->pilihan() + compact('penjadwalan'));
+            if ($namaStatus === 'Izin') {
+                return 'Izin';
+            }
+
+            if ($namaStatus === 'Sakit') {
+                return 'Sakit';
+            }
+
+            if ($this->kehadiran !== null) {
+                return $this->terlambat ? 'Terlambat' : 'Hadir';
+            }
+
+            if ($this->tanggal !== null && ($this->tanggal->isToday() || $this->tanggal->isFuture())) {
+                return 'Terjadwal';
+            }
+
+            return 'Tanpa Keterangan';
+        });
     }
 
-    public function update(Request $request, PenjadwalanPengguna $penjadwalan): RedirectResponse
+    protected function kelasBadge(): Attribute
     {
-        $data = $request->validate([
-            'jadwal_id' => ['required', 'exists:jadwals,id'],
-            'status_id' => ['required', 'exists:status_jadwals,id'],
-            'tanggal' => [
-                'required',
-                'date',
-                Rule::unique('penjadwalan_penggunas', 'tanggal')
-                    ->where('pengguna_id', $penjadwalan->pengguna_id)
-                    ->ignore($penjadwalan->id),
-            ],
-        ]);
-
-        if ($penjadwalan->kehadiran()->exists()
-            && $data['tanggal'] !== $penjadwalan->tanggal->toDateString()) {
-            return back()->withInput()->withErrors([
-                'tanggal' => 'Tanggal tidak dapat diubah karena karyawan sudah melakukan absensi.',
-            ]);
-        }
-
-        $penjadwalan->update($data);
-
-        return redirect()->route('penjadwalan.index')
-            ->with('success', 'Penjadwalan berhasil diperbarui.');
+        return Attribute::get(fn (): string => match ($this->status_tampil) {
+            'Hadir' => 'badge-hadir',
+            'Terlambat' => 'badge-terlambat',
+            'Izin' => 'badge-izin',
+            'Sakit' => 'badge-sakit',
+            default => 'badge-nonaktif',
+        });
     }
 
-    public function destroy(PenjadwalanPengguna $penjadwalan): RedirectResponse
+    protected function keterangan(): Attribute
     {
-        if ($penjadwalan->kehadiran()->exists()) {
-            return back()->withErrors([
-                'penjadwalan' => 'Jadwal ini sudah memiliki data kehadiran, jadi tidak bisa dihapus.',
-            ]);
-        }
+        return Attribute::get(function (): string {
+            if (! empty($this->kehadiran?->catatan)) {
+                return $this->kehadiran->catatan;
+            }
 
-        $penjadwalan->delete();
+            if (! empty($this->catatan)) {
+                return $this->catatan;
+            }
 
-        return redirect()->route('penjadwalan.index')
-            ->with('success', 'Penjadwalan berhasil dihapus.');
-    }
+            $namaStatus = $this->status?->nama ?? '';
 
-    public function saya(Request $request): View
-    {
-        $jadwalSaya = PenjadwalanPengguna::with(['jadwal', 'status', 'kehadiran'])
-            ->where('pengguna_id', $request->user()->id)
-            ->whereDate('tanggal', '>=', today())
-            ->orderBy('tanggal')
-            ->paginate(15);
+            if (str_contains($namaStatus, 'WFH')) {
+                return 'Kerja dari rumah (WFH)';
+            }
 
-        return view('penjadwalan.saya', compact('jadwalSaya'));
-    }
+            if (str_starts_with($namaStatus, 'Hadir')) {
+                return 'Kantor Pusat';
+            }
 
-    private function pilihan(): array
-    {
-        return [
-            'penggunas' => Pengguna::where('aktif', true)
-                ->whereHas('jabatan', fn ($q) => $q->where('nama', 'karyawan'))
-                ->orderBy('nama')
-                ->get(),
-            'jadwals' => Jadwal::orderBy('jam_masuk')->get(),
-            'statuses' => StatusJadwal::orderBy('id')->get(),
-        ];
+            return $namaStatus !== '' ? $namaStatus : '—';
+        });
     }
 }

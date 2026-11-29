@@ -11,7 +11,11 @@ class JadwalController extends Controller
 {
     public function index(): View
     {
-        $jadwals = Jadwal::orderBy('jam_masuk')->paginate(10);
+        $jadwals = Jadwal::query()
+            ->withCount('penjadwalan')
+            ->orderBy('jam_masuk')
+            ->orderBy('id')
+            ->paginate(10);
 
         return view('jadwal.index', compact('jadwals'));
     }
@@ -25,7 +29,7 @@ class JadwalController extends Controller
     {
         $data = $request->validate($this->aturan());
 
-        Jadwal::create($data);
+        Jadwal::query()->create($data);
 
         return redirect()->route('jadwal.index')
             ->with('success', 'Jadwal kerja berhasil ditambahkan.');
@@ -50,7 +54,7 @@ class JadwalController extends Controller
     {
         if ($jadwal->penjadwalan()->exists()) {
             return back()->withErrors([
-                'jadwal' => 'Jadwal ini masih dipakai pada penjadwalan karyawan, jadi tidak bisa dihapus.',
+                'jadwal' => 'Jadwal ini masih dipakai pada penjadwalan karyawan, sehingga tidak dapat dihapus.',
             ]);
         }
 
@@ -60,6 +64,9 @@ class JadwalController extends Controller
             ->with('success', 'Jadwal kerja berhasil dihapus.');
     }
 
+    /**
+     * @return array<string, array<int, string>>
+     */
     private function aturan(): array
     {
         return [
