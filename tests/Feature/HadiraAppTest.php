@@ -330,3 +330,20 @@ test('admin dapat mengelola jadwal kerja dan menugaskan penjadwalan karyawan', f
         ->assertOk()
         ->assertSee('Shift Pagi');
 });
+
+test('proses masuk tetap berjalan normal saat menggunakan penyimpanan cache database untuk pembatasan laju', function (): void {
+    config(['cache.default' => 'database']);
+
+    $karyawan = Pengguna::factory()->create([
+        'email' => 'cachetest@circle.id',
+        'password' => Hash::make('password123'),
+    ]);
+
+    $this->post(route('login.store'), [
+        'email' => 'cachetest@circle.id',
+        'password' => 'password123',
+        'peran' => 'karyawan',
+    ])->assertRedirect(route('dashboard'));
+
+    $this->assertAuthenticatedAs($karyawan);
+});
