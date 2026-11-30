@@ -61,7 +61,7 @@
 
 /* Alert & Umpan Balik Server */
 .alert {
-    animation: muncul-turun var(--dur-base) var(--ease-out) both;
+    animation: muncul-turun var(--dur-base) var(--ease-out) backwards;
     display: flex; align-items: flex-start; gap: 12px;
     padding: 14px 18px; border-radius: var(--radius-md); margin-bottom: 20px;
     font-size: 13.5px; line-height: 1.5; border: 1px solid transparent;
@@ -191,23 +191,23 @@
 @keyframes kilau { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(260%) skewX(-18deg); } }
 
 /* Judul & isi halaman masuk berurutan */
-.page-head > div:not(.head-actions) { animation: muncul-turun .45s var(--ease-out) both; }
-.head-actions { animation: pudar .5s .1s var(--ease-out) both; }
-.page-body > * { animation: muncul-naik .5s var(--ease-out) both; }
+.page-head > div:not(.head-actions) { animation: muncul-turun .45s var(--ease-out) backwards; }
+.head-actions { animation: pudar .5s .1s var(--ease-out) backwards; }
+.page-body > * { animation: muncul-naik .5s var(--ease-out) backwards; }
 .page-body > :nth-child(2) { animation-delay: .08s; }
 .page-body > :nth-child(3) { animation-delay: .16s; }
 .page-body > :nth-child(4) { animation-delay: .22s; }
 .page-body > :nth-child(n+5) { animation-delay: .28s; }
 
 /* Kartu statistik muncul satu per satu */
-.stats > .stat { animation: muncul-naik .5s var(--ease-out) both; }
+.stats > .stat { animation: muncul-naik .5s var(--ease-out) backwards; }
 .stats > .stat:nth-child(1) { animation-delay: .1s; }
 .stats > .stat:nth-child(2) { animation-delay: .17s; }
 .stats > .stat:nth-child(3) { animation-delay: .24s; }
 .stats > .stat:nth-child(4) { animation-delay: .31s; }
 
 /* Baris tabel mengalir masuk (10 baris pertama saja supaya tetap ringan) */
-.table tbody tr { animation: pudar .4s var(--ease-out) both; }
+.table tbody tr { animation: pudar .4s var(--ease-out) backwards; }
 .table tbody tr:nth-child(1) { animation-delay: .18s; }
 .table tbody tr:nth-child(2) { animation-delay: .22s; }
 .table tbody tr:nth-child(3) { animation-delay: .26s; }
@@ -218,6 +218,12 @@
 .table tbody tr:nth-child(8) { animation-delay: .46s; }
 .table tbody tr:nth-child(9) { animation-delay: .50s; }
 .table tbody tr:nth-child(n+10) { animation-delay: .54s; }
+
+/* Popover/konfirmasi yang terbuka selalu di atas blok & baris setelahnya.
+   Animasi masuk di atas memakai "backwards" supaya tidak menyisakan stacking context. */
+.page-body > :has(details[open]),
+.table tbody tr:has(details[open]),
+.card:has(details[open]) { position: relative; z-index: 35; }
 
 /* Kartu terangkat sedikit saat disorot */
 .card { transition: box-shadow var(--dur-base), transform var(--dur-base) var(--ease-out); }
