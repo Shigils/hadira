@@ -36,7 +36,7 @@
                 <div><small>Email kantor</small><strong>{{ $pengguna->email }}</strong></div>
                 <div><small>Nomor telepon</small><strong>{{ $pengguna->telepon }}</strong></div>
                 <div><small>Departemen</small><strong>{{ $pengguna->label_departemen }}</strong></div>
-                <div><small>Peran akses</small><strong>{{ ucfirst($pengguna->jabatan->nama) }}</strong></div>
+                <div><small>Peran akses</small><strong>{{ $pengguna->jabatan->label }}</strong></div>
                 <div><small>Total jadwal tercatat</small><strong>{{ $pengguna->penjadwalan_count }} jadwal</strong></div>
             </div>
         </section>

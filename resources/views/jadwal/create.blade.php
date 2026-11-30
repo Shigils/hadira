@@ -16,7 +16,7 @@
         <div class="field full">
             <label for="nama">Nama jadwal</label>
             <div class="control">
-                <input id="nama" type="text" name="nama" value="{{ old('nama') }}" placeholder="Contoh: Shift Pagi" required>
+                <input id="nama" type="text" name="nama" value="{{ old('nama') }}" placeholder="Contoh: Jam Pagi" required>
             </div>
         </div>
         <div class="field">

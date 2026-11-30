@@ -32,21 +32,21 @@ test('tamu diarahkan ke halaman masuk saat mengakses rute terlindungi dan halama
 
 test('karyawan dan admin dapat masuk sesuai tab peran dan ditolak bila peran tidak sesuai atau nonaktif', function (): void {
     $karyawan = Pengguna::factory()->create([
-        'email' => 'ayu@circle.id',
+        'email' => 'ayu@hadira.id',
         'password' => Hash::make('password123'),
     ]);
     $admin = Pengguna::factory()->admin()->create([
-        'email' => 'admin@circle.id',
+        'email' => 'admin@hadira.id',
         'password' => Hash::make('password123'),
     ]);
     $nonaktif = Pengguna::factory()->nonaktif()->create([
-        'email' => 'nonaktif@circle.id',
+        'email' => 'nonaktif@hadira.id',
         'password' => Hash::make('password123'),
     ]);
 
     // Karyawan salah memilih tab admin
     $this->post(route('login.store'), [
-        'email' => 'ayu@circle.id',
+        'email' => 'ayu@hadira.id',
         'password' => 'password123',
         'peran' => 'admin',
     ])->assertSessionHasErrors([
@@ -56,7 +56,7 @@ test('karyawan dan admin dapat masuk sesuai tab peran dan ditolak bila peran tid
 
     // Akun nonaktif ditolak
     $this->post(route('login.store'), [
-        'email' => 'nonaktif@circle.id',
+        'email' => 'nonaktif@hadira.id',
         'password' => 'password123',
         'peran' => 'karyawan',
     ])->assertSessionHasErrors([
@@ -66,7 +66,7 @@ test('karyawan dan admin dapat masuk sesuai tab peran dan ditolak bila peran tid
 
     // Karyawan berhasil masuk
     $this->post(route('login.store'), [
-        'email' => 'ayu@circle.id',
+        'email' => 'ayu@hadira.id',
         'password' => 'password123',
         'peran' => 'karyawan',
         'ingat' => '1',
@@ -83,7 +83,7 @@ test('karyawan dan admin dapat masuk sesuai tab peran dan ditolak bila peran tid
 
     // Admin berhasil masuk dan melihat dashboard admin
     $this->post(route('login.store'), [
-        'email' => 'admin@circle.id',
+        'email' => 'admin@hadira.id',
         'password' => 'password123',
         'peran' => 'admin',
     ])->assertRedirect(route('dashboard'));
@@ -114,7 +114,7 @@ test('karyawan dapat absen masuk dan absen pulang melalui form server tanpa geol
         'jam_masuk' => '08:00:00',
         'jam_pulang' => '17:00:00',
     ]);
-    $status = StatusJadwal::query()->create(['nama' => 'Hadir (WFO)']);
+    $status = StatusJadwal::query()->create(['nama' => 'Hadir (di kantor)']);
 
     $penjadwalan = PenjadwalanPengguna::query()->create([
         'pengguna_id' => $karyawan->id,
@@ -243,7 +243,7 @@ test('otorisasi gate admin menolak karyawan biasa dan mengizinkan admin serta ma
     $this->actingAs($admin)
         ->post(route('pengguna.store'), [
             'nama' => 'Raka Pratama',
-            'email' => 'raka@circle.id',
+            'email' => 'raka@hadira.id',
             'telepon' => '081299998888',
             'departemen' => 'Teknologi',
             'posisi' => 'QA Engineer',
@@ -254,7 +254,7 @@ test('otorisasi gate admin menolak karyawan biasa dan mengizinkan admin serta ma
         ])
         ->assertRedirect(route('pengguna.index'));
 
-    $raka = Pengguna::query()->where('email', 'raka@circle.id')->firstOrFail();
+    $raka = Pengguna::query()->where('email', 'raka@hadira.id')->firstOrFail();
     expect($raka->departemen)->toBe('Teknologi')
         ->and($raka->posisi)->toBe('QA Engineer');
 
@@ -279,7 +279,7 @@ test('otorisasi gate admin menolak karyawan biasa dan mengizinkan admin serta ma
 test('admin dapat mengelola jadwal kerja dan menugaskan penjadwalan karyawan', function (): void {
     $admin = Pengguna::factory()->admin()->create();
     $karyawan = Pengguna::factory()->create();
-    $status = StatusJadwal::query()->create(['nama' => 'Hadir (WFO)']);
+    $status = StatusJadwal::query()->create(['nama' => 'Hadir (di kantor)']);
 
     $this->actingAs($admin)
         ->post(route('jadwal.store'), [
@@ -335,12 +335,12 @@ test('proses masuk tetap berjalan normal saat menggunakan penyimpanan cache data
     config(['cache.default' => 'database']);
 
     $karyawan = Pengguna::factory()->create([
-        'email' => 'cachetest@circle.id',
+        'email' => 'cachetest@hadira.id',
         'password' => Hash::make('password123'),
     ]);
 
     $this->post(route('login.store'), [
-        'email' => 'cachetest@circle.id',
+        'email' => 'cachetest@hadira.id',
         'password' => 'password123',
         'peran' => 'karyawan',
     ])->assertRedirect(route('dashboard'));

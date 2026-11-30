@@ -12,7 +12,7 @@
     <div class="field">
         <label for="email">Email kantor</label>
         <div class="control">
-            <input id="email" type="email" name="email" value="{{ old('email', $pengguna->email ?? '') }}" placeholder="nama@circle.id" required>
+            <input id="email" type="email" name="email" value="{{ old('email', $pengguna->email ?? '') }}" placeholder="nama@hadira.id" required>
         </div>
     </div>
 
@@ -48,7 +48,7 @@
             <select id="jabatan_id" name="jabatan_id" required>
                 @foreach ($jabatans as $jabatan)
                     <option value="{{ $jabatan->id }}" @selected((int) old('jabatan_id', $pengguna->jabatan_id ?? 3) === $jabatan->id)>
-                        {{ ucfirst($jabatan->nama) }}
+                        {{ $jabatan->label }}
                     </option>
                 @endforeach
             </select>

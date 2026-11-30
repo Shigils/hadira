@@ -3,7 +3,7 @@
 
 @php
     $peranAktif = old('peran', $peran ?? 'karyawan');
-    $emailDefault = $peranAktif === 'admin' ? 'admin@circle.id' : 'ayu.lestari@circle.id';
+    $emailDefault = $peranAktif === 'admin' ? 'admin@hadira.id' : 'ayu.lestari@hadira.id';
     $tampilSandi = $lihatSandi ?? false;
 @endphp
 
@@ -16,15 +16,18 @@
         </div>
 
         <div class="eyebrow">Hadir untuk hari yang lebih baik</div>
-        <h1>Absensi lebih mudah, kerja lebih produktif.</h1>
+        <h1>Absensi lebih mudah,<br>kerja lebih produktif.</h1>
         <p class="lead">Mulai hari dengan satu langkah sederhana. Catat kehadiran, pantau aktivitas, dan fokus pada hal yang berarti.</p>
 
-        <img class="login-illu" src="{{ asset('images/login-illustration.png') }}" alt="">
-        <div class="login-badge">
-            <span class="tick"><x-icon name="check" :size="17" :stroke="2.4" /></span>
-            <div><strong>Hadir tepat waktu!</strong><small>Langkah kecil, dampak besar.</small></div>
+        {{-- Ilustrasi + badge dibungkus supaya ukurannya ikut tinggi layar dan tidak menutupi teks --}}
+        <div class="login-art">
+            <img class="login-illu" src="{{ asset('images/login-illustration.png') }}" alt="">
+            <div class="login-badge">
+                <span class="tick"><x-icon name="check" :size="17" :stroke="2.4" /></span>
+                <div><strong>Hadir tepat waktu!</strong><small>Langkah kecil, dampak besar.</small></div>
+            </div>
         </div>
-        <p class="login-slogan">Satu circle. Banyak langkah hebat.</p>
+        <p class="login-slogan">Hadir hari ini. Langkah hebat esok hari.</p>
     </section>
 
     <section class="login-main">
@@ -32,6 +35,12 @@
             Ada kendala?
             <a href="{{ route('login', ['peran' => $peranAktif, 'bantuan' => 'hr']) }}">Hubungi HR</a>
         </p>
+
+        {{-- Logo untuk layar kecil (panel kiri disembunyikan di bawah 1200px) --}}
+        <div class="brand login-mobile-brand">
+            <img src="{{ asset('images/logo.svg') }}" alt="Hadira">
+            <span class="brand-text"><span class="brand-name">Hadira</span><span class="brand-sub">ATTENDANCE</span></span>
+        </div>
 
         <form class="login-form" action="{{ route('login.store') }}" method="POST">
             @csrf
@@ -43,7 +52,7 @@
             @if (($bantuan ?? null) === 'hr')
                 <div class="alert alert-info" style="margin-top:18px" role="status">
                     <x-icon name="info" :size="18" />
-                    <div>Hubungi tim HR di <strong>hr@circle.id</strong> jika mengalami kendala akses akun.</div>
+                    <div>Hubungi tim HR di <strong>hr@hadira.id</strong> jika mengalami kendala akses akun.</div>
                 </div>
             @elseif (($bantuan ?? null) === 'sandi')
                 <div class="alert alert-info" style="margin-top:18px" role="status">
@@ -107,7 +116,7 @@
             @endif
 
             <p class="login-note">
-                Akun contoh — Karyawan: <strong>ayu.lestari@circle.id</strong> · Admin: <strong>admin@circle.id</strong> · Sandi: <strong>password123</strong>
+                Akun contoh — Karyawan: <strong>ayu.lestari@hadira.id</strong> · Admin: <strong>admin@hadira.id</strong> · Sandi: <strong>password123</strong>
             </p>
         </form>
 

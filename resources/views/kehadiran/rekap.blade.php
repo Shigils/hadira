@@ -65,7 +65,7 @@
         </div>
         <button type="submit" class="btn btn-teal btn-sm">Terapkan</button>
         @if (request()->hasAny(['bulan', 'status', 'pengguna_id']))
-            <a href="{{ route('kehadiran.index') }}" class="btn btn-outline btn-sm">Reset</a>
+            <a href="{{ route('kehadiran.index') }}" class="btn btn-outline btn-sm">Atur ulang</a>
         @endif
         <span class="count">{{ $total }} catatan</span>
     </form>

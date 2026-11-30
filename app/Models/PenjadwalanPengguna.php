@@ -110,8 +110,9 @@ class PenjadwalanPengguna extends Model
 
             $namaStatus = $this->status?->nama ?? '';
 
-            if (str_contains($namaStatus, 'WFH')) {
-                return 'Kerja dari rumah (WFH)';
+            // 'WFH' tetap dikenali untuk data lama
+            if (str_contains($namaStatus, 'rumah') || str_contains($namaStatus, 'WFH')) {
+                return 'Kerja dari rumah';
             }
 
             if (str_starts_with($namaStatus, 'Hadir')) {

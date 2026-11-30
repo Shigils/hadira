@@ -77,7 +77,7 @@
             <select name="jabatan_id" aria-label="Peran">
                 <option value="">Semua peran</option>
                 @foreach ($jabatans as $jabatan)
-                    <option value="{{ $jabatan->id }}" @selected((string) request('jabatan_id') === (string) $jabatan->id)>{{ ucfirst($jabatan->nama) }}</option>
+                    <option value="{{ $jabatan->id }}" @selected((string) request('jabatan_id') === (string) $jabatan->id)>{{ $jabatan->label }}</option>
                 @endforeach
             </select>
             <x-icon name="chevron-down" :size="16" />
@@ -92,7 +92,7 @@
         </div>
         <button type="submit" class="btn btn-teal btn-sm">Cari</button>
         @if (request()->hasAny(['q', 'departemen', 'jabatan_id', 'aktif']))
-            <a href="{{ route('pengguna.index') }}" class="btn btn-outline btn-sm">Reset</a>
+            <a href="{{ route('pengguna.index') }}" class="btn btn-outline btn-sm">Atur ulang</a>
         @endif
     </form>
 

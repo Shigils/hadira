@@ -190,7 +190,7 @@ class PenggunaController extends Controller
      */
     private function daftarDepartemen(): array
     {
-        $bawaan = ['Produk & Desain', 'Teknologi', 'Human Resources', 'Pemasaran', 'Keuangan', 'Operasional'];
+        $bawaan = ['Produk & Desain', 'Teknologi', 'Sumber Daya Manusia', 'Pemasaran', 'Keuangan', 'Operasional'];
         $tersimpan = Pengguna::query()
             ->whereNotNull('departemen')
             ->where('departemen', '!=', '')

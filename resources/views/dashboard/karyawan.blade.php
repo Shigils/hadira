@@ -1,6 +1,6 @@
 @extends('layouts.app')
-@section('title', 'Dashboard — Hadira')
-@section('heading', 'Dashboard')
+@section('title', 'Beranda — Hadira')
+@section('heading', 'Beranda')
 @section('subheading', 'Ringkasan aktivitas absensi kamu hari ini.')
 
 @section('content')

@@ -1,14 +1,104 @@
-/* Desain Figma hanya desktop (1440px). Aturan ini sekadar pengaman agar layout tidak pecah. */
+/* =========================================================
+   RESPONSIVE HADIRA
+   Desain Figma dibuat untuk desktop 1440px. Aturan di bawah
+   menyesuaikan tampilan untuk laptop kecil, tablet, dan HP.
+   Titik ukur: 1200px (laptop kecil/tablet landscape),
+               860px  (tablet: sidebar jadi menu laci),
+               560px  (HP).
+   ========================================================= */
+
+/* Elemen menu HP: disembunyikan di desktop */
+.nav-toggle { position: absolute; opacity: 0; pointer-events: none; }
+.menu-btn, .nav-overlay, .login-mobile-brand { display: none; }
+
+/* ---------- Laptop kecil / tablet landscape ---------- */
 @media (max-width: 1200px) {
-    .stats { grid-template-columns: repeat(2, 1fr); }
-    .dash-top { grid-template-columns: 1fr; }
-    .profile-grid { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stats.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .dash-top,
+    .profile-grid,
+    .summary-layout { grid-template-columns: minmax(0, 1fr); }
+
+    /* Login: panel ilustrasi disembunyikan, logo pindah ke atas form */
     .login { grid-template-columns: 1fr; }
     .login-hero { display: none; }
+    .login-mobile-brand { display: flex; width: 100%; max-width: 440px; padding: 0; margin-bottom: 28px; }
+    .login-mobile-brand .brand-name { color: var(--text-strong); }
+    .login-mobile-brand .brand-sub { color: var(--text-muted); }
+    .login-main { flex-direction: column; }
 }
+
+/* ---------- Tablet: sidebar menjadi menu laci ---------- */
 @media (max-width: 860px) {
-    .sidebar { display: none; }
-    .main { padding: 20px 16px; }
-    .page-head { flex-direction: column; }
+    .sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0; z-index: 60;
+        height: 100dvh; overflow-y: auto;
+        transform: translateX(-100%); transition: transform .25s ease;
+    }
+    .nav-toggle:checked ~ .sidebar { transform: none; box-shadow: 8px 0 32px #0b525d40; }
+    .nav-toggle:checked ~ .nav-overlay {
+        display: block; position: fixed; inset: 0; z-index: 50;
+        background: #1e2a3266; cursor: pointer;
+    }
+
+    .menu-btn {
+        display: grid; place-items: center; flex-shrink: 0;
+        width: 42px; height: 42px; border-radius: 12px;
+        background: #fff; color: var(--teal-700); cursor: pointer;
+    }
+
+    .main { padding: 16px 16px 20px; }
+    .page-head { flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-bottom: 20px; }
+    .page-head > div:not(.head-actions) { flex: 1; min-width: 0; }
+    .page-head h1 { font-size: 22px; }
+    .page-head p { font-size: 13px; }
+    .head-actions { width: 100%; flex-wrap: wrap; gap: 10px; margin-top: 0; }
+    .head-actions .user-pill { margin-left: auto; }
+
     .form-grid { grid-template-columns: 1fr; }
+    .card-head { flex-wrap: wrap; }
+
+    /* Tabel tidak digencet: tetap lebar dan bisa digeser ke samping */
+    .table-wrap { margin: 0 -4px; padding: 0 4px; -webkit-overflow-scrolling: touch; }
+    .table-wrap .table { min-width: 680px; }
+
+    .filter-row { flex-wrap: wrap; }
+    .filter-row .count { margin-left: 0; width: 100%; }
+    .emp-filter .search { min-width: 100%; }
+
+    .page-foot { flex-direction: column; gap: 4px; }
+
+    /* Info "Menampilkan x dari y" dan nomor halaman boleh turun baris */
+    .table-foot { flex-wrap: wrap; gap: 12px; }
+    .pagination { flex-wrap: wrap; row-gap: 8px; }
+
+    /* Login */
+    .login-main { padding: 72px 24px 72px; }
+    .login-help { top: 20px; right: 24px; }
+}
+
+/* ---------- HP ---------- */
+@media (max-width: 560px) {
+    .card { padding: 18px; }
+    .stats, .stats.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+    /* Kartu sapaan: gambar disembunyikan supaya teks tidak tertutup */
+    .hero { min-height: 0; padding: 22px 20px; }
+    .hero-img { display: none; }
+    .hero p { max-width: none; }
+
+    .user-pill .meta { display: none; }
+    .user-pill { padding: 6px; }
+    .head-actions .btn { flex: 1 1 auto; }
+
+    .filter-row .control,
+    .filter-row .control.select,
+    .emp-filter .select,
+    .emp-filter .select.sm { width: 100%; }
+    .filter-row .btn { width: 100%; }
+
+    .chart { gap: 6px; }
+
+    .login-form h1 { font-size: 24px; }
+    .login-note { max-width: none; }
 }

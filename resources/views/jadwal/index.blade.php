@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Jadwal Kerja — Hadira')
 @section('heading', 'Jadwal Kerja')
-@section('subheading', 'Kelola daftar jam kerja dan shift operasional perusahaan.')
+@section('subheading', 'Kelola daftar jam kerja operasional perusahaan.')
 
 @section('head_action')
     <a href="{{ route('jadwal.create') }}" class="btn btn-primary btn-sm">
@@ -13,7 +13,7 @@
 <section class="card">
     <div class="card-head">
         <div>
-            <h2>Daftar shift &amp; jam kerja</h2>
+            <h2>Daftar jam kerja</h2>
             <p>Jadwal ini digunakan sebagai acuan penentuan keterlambatan absensi.</p>
         </div>
     </div>

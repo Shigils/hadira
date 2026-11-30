@@ -43,7 +43,7 @@
             <span style="display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;color:#fff">Panduan &amp; Kontak HR <x-icon name="chevron-down" :size="14" :stroke="2.2" /></span>
         </summary>
         <div style="margin-top:10px;padding-top:10px;border-top:1px solid #ffffff30;font-size:12px;line-height:1.6;color:#ffffffeb">
-            Catat absen masuk saat mulai bekerja dan absen pulang sebelum meninggalkan kantor. Untuk koreksi data, hubungi <strong>hr@circle.id</strong>.
+            Catat absen masuk saat mulai bekerja dan absen pulang sebelum meninggalkan kantor. Untuk koreksi data, hubungi <strong>hr@hadira.id</strong>.
         </div>
     </details>
 

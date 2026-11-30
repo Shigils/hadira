@@ -99,7 +99,7 @@
             <div class="form-actions">
                 <small>Email dan ID karyawan dikelola oleh HR.</small>
                 <div class="group">
-                    <a href="{{ route('profil.edit') }}" class="btn btn-outline btn-sm">Reset</a>
+                    <a href="{{ route('profil.edit') }}" class="btn btn-outline btn-sm">Atur ulang</a>
                     <button type="submit" class="btn btn-primary btn-sm">Simpan perubahan</button>
                 </div>
             </div>

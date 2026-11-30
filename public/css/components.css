@@ -127,3 +127,13 @@
 .control.readonly { background: var(--field-disabled); }
 .control.readonly input { color: var(--text-muted); }
 .control.sm { height: 44px; padding: 0 14px; }
+
+/* ===== Halaman error (403, 404, 419, 429, 500, 503) ===== */
+.error-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--bg); }
+.error-card { width: 100%; max-width: 440px; text-align: center; padding: 36px 32px; }
+.error-brand { justify-content: center; margin-bottom: 28px; }
+.error-brand .brand-name { color: var(--text-strong); }
+.error-brand .brand-sub { color: var(--text-muted); }
+.error-code { font: 700 48px/1 var(--font-head); color: var(--teal-700); letter-spacing: -0.02em; }
+.error-card h1 { margin-top: 12px; font-size: 22px; }
+.error-text { margin: 8px 0 24px; font-size: 14px; color: var(--text-body); }

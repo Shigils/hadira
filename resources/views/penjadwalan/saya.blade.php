@@ -14,7 +14,7 @@
     <div class="card-head">
         <div>
             <h2>Jadwal kerja mendatang</h2>
-            <p>Pastikan hadir tepat waktu sesuai shift yang ditugaskan.</p>
+            <p>Pastikan hadir tepat waktu sesuai jadwal yang ditugaskan.</p>
         </div>
     </div>
 
@@ -30,9 +30,9 @@
                 <thead>
                     <tr>
                         <th>Tanggal</th>
-                        <th>Shift</th>
                         <th>Jam kerja</th>
-                        <th>Mode / Status</th>
+                        <th>Jam kerja</th>
+                        <th>Tempat / Status</th>
                         <th>Keterangan</th>
                     </tr>
                 </thead>

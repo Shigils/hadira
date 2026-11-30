@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Dashboard Admin — Hadira')
+@section('title', 'Beranda Admin — Hadira')
 @section('heading', 'Selamat ' . $salam . ', ' . $namaDepan)
 @section('subheading', 'Pantau kehadiran seluruh tim dan aktivitas operasional pada ' . $tanggal . '.')
 
@@ -58,14 +58,14 @@
         <div class="card-head">
             <div>
                 <h2>Aktivitas terbaru</h2>
-                <p>Pencatatan kehadiran terkini di workspace</p>
+                <p>Catatan kehadiran terbaru dari seluruh tim</p>
             </div>
         </div>
 
         @if ($aktivitasTerbaru->isEmpty())
             <div class="empty-state" style="padding:20px 10px">
                 <x-icon name="check" :size="24" />
-                <h3>Workspace siap digunakan</h3>
+                <h3>Sistem siap digunakan</h3>
                 <p>Aktivitas absensi tim akan muncul secara otomatis di sini.</p>
             </div>
         @else
@@ -144,7 +144,7 @@
 </section>
 
 <div class="info-bar" style="margin-top:24px">
-    <span class="left"><x-icon name="calendar" :size="18" />Atur shift dan penugasan jadwal kerja tim dengan mudah dari panel Penjadwalan.</span>
+    <span class="left"><x-icon name="calendar" :size="18" />Atur jam kerja dan penugasan jadwal tim dengan mudah dari menu Penjadwalan.</span>
     <a href="{{ route('penjadwalan.create') }}">Tugaskan jadwal <x-icon name="arrow-right" :size="14" :stroke="2.2" /></a>
 </div>
 @endsection

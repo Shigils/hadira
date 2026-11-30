@@ -34,8 +34,8 @@ class DatabaseSeeder extends Seeder
             ['jam_masuk' => '08:00:00', 'jam_pulang' => '16:30:00'],
         );
 
-        $statusWfo = StatusJadwal::query()->firstOrCreate(['nama' => 'Hadir (WFO)']);
-        $statusWfh = StatusJadwal::query()->firstOrCreate(['nama' => 'Hadir (WFH)']);
+        $statusWfo = StatusJadwal::query()->firstOrCreate(['nama' => 'Hadir (di kantor)']);
+        $statusWfh = StatusJadwal::query()->firstOrCreate(['nama' => 'Hadir (dari rumah)']);
         $statusIzin = StatusJadwal::query()->firstOrCreate(['nama' => 'Izin']);
         $statusSakit = StatusJadwal::query()->firstOrCreate(['nama' => 'Sakit']);
 
@@ -100,7 +100,7 @@ class DatabaseSeeder extends Seeder
                             'waktu_keluar' => $tanggal->copy()->setTime(17, 2 + ($indeks % 15)),
                             'lokasi_masuk' => config('absensi.lokasi_kantor'),
                             'lokasi_keluar' => config('absensi.lokasi_kantor'),
-                            'catatan' => $status->id === $statusWfh->id ? 'WFH' : 'Kantor Pusat',
+                            'catatan' => $status->id === $statusWfh->id ? 'Dari rumah' : 'Kantor Pusat',
                         ],
                     );
                 }

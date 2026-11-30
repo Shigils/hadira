@@ -112,7 +112,7 @@ class Pengguna extends Authenticatable
                 return $this->departemen;
             }
 
-            return $this->adalahAdmin() ? 'Human Resources' : 'Operasional';
+            return $this->adalahAdmin() ? 'Sumber Daya Manusia' : 'Operasional';
         });
     }
 }

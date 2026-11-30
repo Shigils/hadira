@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Penjadwalan Karyawan — Hadira')
 @section('heading', 'Penjadwalan Karyawan')
-@section('subheading', 'Atur penugasan shift, WFO/WFH, izin, dan sakit untuk anggota tim.')
+@section('subheading', 'Atur penugasan jam kerja, kerja di kantor atau dari rumah, izin, dan sakit untuk anggota tim.')
 
 @section('head_action')
     <a href="{{ route('penjadwalan.create') }}" class="btn btn-primary btn-sm">
@@ -29,7 +29,7 @@
         </div>
         <div class="control select sm" style="width:175px">
             <select name="jadwal_id" aria-label="Jadwal">
-                <option value="">Semua shift</option>
+                <option value="">Semua jam kerja</option>
                 @foreach ($jadwals as $j)
                     <option value="{{ $j->id }}" @selected((int) request('jadwal_id') === $j->id)>{{ $j->nama }}</option>
                 @endforeach
@@ -45,9 +45,9 @@
             </select>
             <x-icon name="chevron-down" :size="16" />
         </div>
-        <button type="submit" class="btn btn-teal btn-sm">Filter</button>
+        <button type="submit" class="btn btn-teal btn-sm">Terapkan</button>
         @if (request()->hasAny(['dari', 'sampai', 'pengguna_id', 'jadwal_id', 'status_id']))
-            <a href="{{ route('penjadwalan.index') }}" class="btn btn-outline btn-sm">Reset</a>
+            <a href="{{ route('penjadwalan.index') }}" class="btn btn-outline btn-sm">Atur ulang</a>
         @endif
     </form>
 

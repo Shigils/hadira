@@ -19,9 +19,9 @@ class PenggunaSeeder extends Seeder
         $daftarPengguna = [
             [
                 'nama' => 'Ade Amanah',
-                'email' => 'admin@circle.id',
+                'email' => 'admin@hadira.id',
                 'telepon' => '081110002000',
-                'departemen' => 'Human Resources',
+                'departemen' => 'Sumber Daya Manusia',
                 'posisi' => 'Administrator',
                 'tanggal_lahir' => '1996-04-10',
                 'jenis_kelamin' => 'Perempuan',
@@ -31,7 +31,7 @@ class PenggunaSeeder extends Seeder
             ],
             [
                 'nama' => 'Hendra Wijaya',
-                'email' => 'manager@circle.id',
+                'email' => 'manager@hadira.id',
                 'telepon' => '081110002001',
                 'departemen' => 'Operasional',
                 'posisi' => 'Manajer Operasional',
@@ -43,7 +43,7 @@ class PenggunaSeeder extends Seeder
             ],
             [
                 'nama' => 'Ayu Lestari',
-                'email' => 'ayu.lestari@circle.id',
+                'email' => 'ayu.lestari@hadira.id',
                 'telepon' => '081234567890',
                 'departemen' => 'Produk & Desain',
                 'posisi' => 'UI/UX Designer',
@@ -55,7 +55,7 @@ class PenggunaSeeder extends Seeder
             ],
             [
                 'nama' => 'Budi Santoso',
-                'email' => 'budi.santoso@circle.id',
+                'email' => 'budi.santoso@hadira.id',
                 'telepon' => '081298765431',
                 'departemen' => 'Teknologi',
                 'posisi' => 'Frontend Developer',
@@ -67,9 +67,9 @@ class PenggunaSeeder extends Seeder
             ],
             [
                 'nama' => 'Citra Anindya',
-                'email' => 'citra.anindya@circle.id',
+                'email' => 'citra.anindya@hadira.id',
                 'telepon' => '081298765432',
-                'departemen' => 'Human Resources',
+                'departemen' => 'Sumber Daya Manusia',
                 'posisi' => 'HR Specialist',
                 'tanggal_lahir' => '1996-02-19',
                 'jenis_kelamin' => 'Perempuan',
@@ -79,7 +79,7 @@ class PenggunaSeeder extends Seeder
             ],
             [
                 'nama' => 'Dimas Pratama',
-                'email' => 'dimas.pratama@circle.id',
+                'email' => 'dimas.pratama@hadira.id',
                 'telepon' => '081298765433',
                 'departemen' => 'Pemasaran',
                 'posisi' => 'Content Strategist',
@@ -91,7 +91,7 @@ class PenggunaSeeder extends Seeder
             ],
             [
                 'nama' => 'Nadia Putri',
-                'email' => 'nadia.putri@circle.id',
+                'email' => 'nadia.putri@hadira.id',
                 'telepon' => '081298765434',
                 'departemen' => 'Keuangan',
                 'posisi' => 'Finance Officer',
@@ -103,7 +103,7 @@ class PenggunaSeeder extends Seeder
             ],
             [
                 'nama' => 'Rizky Ramadhan',
-                'email' => 'rizky.ramadhan@circle.id',
+                'email' => 'rizky.ramadhan@hadira.id',
                 'telepon' => '081298765435',
                 'departemen' => 'Teknologi',
                 'posisi' => 'Backend Developer',
@@ -115,7 +115,7 @@ class PenggunaSeeder extends Seeder
             ],
             [
                 'nama' => 'Salsa Nabila',
-                'email' => 'salsa.nabila@circle.id',
+                'email' => 'salsa.nabila@hadira.id',
                 'telepon' => '081298765436',
                 'departemen' => 'Produk & Desain',
                 'posisi' => 'Product Designer',
@@ -127,7 +127,7 @@ class PenggunaSeeder extends Seeder
             ],
             [
                 'nama' => 'Fajar Nugraha',
-                'email' => 'fajar.nugraha@circle.id',
+                'email' => 'fajar.nugraha@hadira.id',
                 'telepon' => '081298765437',
                 'departemen' => 'Pemasaran',
                 'posisi' => 'Marketing Executive',

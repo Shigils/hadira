@@ -6,10 +6,16 @@
 
 @section('body')
 <div class="app">
+    {{-- Menu HP/tablet (tanpa JavaScript): checkbox ini membuka-tutup sidebar di layar < 860px --}}
+    <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-hidden="true">
     @include('partials.sidebar')
+    <label for="nav-toggle" class="nav-overlay" aria-hidden="true"></label>
 
     <div class="main">
         <header class="page-head">
+            <label for="nav-toggle" class="menu-btn" aria-label="Buka menu">
+                <x-icon name="menu" :size="22" />
+            </label>
             <div>
                 <h1>@yield('heading')</h1>
                 <p>@yield('subheading')</p>
@@ -25,7 +31,7 @@
                     </summary>
                     <div class="popover-panel">
                         <h4>Notifikasi</h4>
-                        <p>Semua catatan kehadiran dan jadwal kerja kamu telah tersinkronisasi di server.</p>
+                        <p>Semua catatan kehadiran dan jadwal kerja kamu sudah tersimpan.</p>
                     </div>
                 </details>
 
