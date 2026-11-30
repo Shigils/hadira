@@ -142,7 +142,7 @@
     .absen-blob .icon { width: 50px; height: 50px; }
     .absen-waktu { grid-template-columns: 1fr 1fr; }
     .absen-waktu-kolom + .absen-waktu-kolom { border-top: 0; border-left: 1px solid var(--line); }
-    .konfirmasi-isi { left: 50%; transform: translateX(-50%); }
+    .konfirmasi-isi { left: 50%; translate: -50% 0; }
 
     .login-form h1 { font-size: 24px; }
     .login-note { max-width: none; }
