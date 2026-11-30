@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Beranda Admin · Hadira')
-@section('heading', 'Selamat ' . $salam . ', ' . $namaDepan)
-@section('subheading', 'Pantau kehadiran seluruh tim dan aktivitas operasional pada ' . $tanggal . '.')
+@section('heading', 'Hai '.$namaDepan.', ini yang perlu kamu urus')
+@section('subheading', $tanggal.' · Selamat '.$salam.'!')
 
 @section('head_action')
     <a href="{{ route('pengajuan.index') }}" class="btn btn-primary btn-sm">
@@ -12,56 +12,143 @@
     </a>
 @endsection
 
-@section('content')
-@if ($ringkasan['pengajuan_menunggu'] > 0 || $ringkasan['lupa_pulang'] > 0 || $ringkasan['lokasi_belum_valid'] > 0)
-    <div class="info-bar" style="margin-bottom:20px">
-        <span class="left">
-            <x-icon name="alert" :size="18" />
-            @if ($ringkasan['pengajuan_menunggu'] > 0)
-                {{ $ringkasan['pengajuan_menunggu'] }} pengajuan izin/sakit/cuti menunggu persetujuan.
-            @endif
-            @if ($ringkasan['lokasi_belum_valid'] > 0)
-                {{ $ringkasan['lokasi_belum_valid'] }} absen hari ini lokasinya tidak terverifikasi.
-            @endif
-            @if ($ringkasan['lupa_pulang'] > 0)
-                {{ $ringkasan['lupa_pulang'] }} catatan 30 hari terakhir tanpa absen pulang.
-            @endif
-        </span>
-        <a href="{{ route('pengajuan.index') }}">Tinjau pengajuan <x-icon name="arrow-right" :size="14" :stroke="2.2" /></a>
-    </div>
-@endif
+@php
+    $terjadwal = max(1, $ringkasan['terjadwal']);
+    $persenHadir = (int) round($ringkasan['sudah_absen'] / $terjadwal * 100);
+    $jumlahUrusan = $ringkasan['pengajuan_menunggu'] + ($ringkasan['lokasi_belum_valid'] > 0 ? 1 : 0) + ($ringkasan['lupa_pulang'] > 0 ? 1 : 0);
+@endphp
 
-<div class="stats">
-    <article class="card stat">
-        <div class="stat-top">Karyawan aktif <x-icon name="users" :size="20" class="c-blue" /></div>
-        <div class="stat-num">{{ $ringkasan['karyawan_aktif'] }}<small>orang</small></div>
-        <div class="stat-bar bg-blue"></div>
-    </article>
-    <article class="card stat">
-        <div class="stat-top">Hadir hari ini <x-icon name="cal-check" :size="20" class="c-green" /></div>
-        <div class="stat-num">{{ $ringkasan['sudah_absen'] }}<small>orang</small></div>
-        <div class="stat-bar bg-green"></div>
-    </article>
-    <article class="card stat">
-        <div class="stat-top">Belum absen <x-icon name="clock" :size="20" class="c-amber" /></div>
-        <div class="stat-num">{{ $ringkasan['belum_absen'] }}<small>orang</small></div>
-        <div class="stat-bar bg-amber"></div>
-    </article>
-    <article class="card stat">
-        <div class="stat-top">Izin, sakit &amp; cuti <x-icon name="file-check" :size="20" class="c-gray" /></div>
-        <div class="stat-num">{{ $ringkasan['izin_sakit'] }}<small>orang</small></div>
-        <div class="stat-bar bg-gray"></div>
-    </article>
+@section('content')
+<div class="admin-atas">
+    <section class="kartu-gelap">
+        <h2>Kehadiran hari ini</h2>
+        <div class="angka-besar">{{ $ringkasan['sudah_absen'] }}<small>dari {{ $ringkasan['terjadwal'] }} terjadwal sudah absen</small></div>
+        <div class="bar-segmen" role="img" aria-label="{{ $ringkasan['sudah_absen'] }} sudah absen, {{ $ringkasan['izin_sakit'] }} izin, sakit atau cuti, {{ $ringkasan['belum_absen'] }} belum absen">
+            <i style="width: {{ $ringkasan['sudah_absen'] / $terjadwal * 100 }}%; background: var(--matcha-500)"></i>
+            <i style="width: {{ $ringkasan['izin_sakit'] / $terjadwal * 100 }}%; background: #A99CF0"></i>
+            <i style="width: {{ $ringkasan['belum_absen'] / $terjadwal * 100 }}%; background: #ffffff40"></i>
+        </div>
+        <div class="legenda-gelap">
+            <div><i style="background: var(--matcha-500)"></i>Sudah absen<b>{{ $ringkasan['sudah_absen'] }}</b></div>
+            <div><i style="background: #A99CF0"></i>Izin/sakit/cuti<b>{{ $ringkasan['izin_sakit'] }}</b></div>
+            <div><i style="background: #ffffff60"></i>Belum absen<b>{{ $ringkasan['belum_absen'] }}</b></div>
+            <div><i style="background: #fff"></i>Karyawan aktif<b>{{ $ringkasan['karyawan_aktif'] }}</b></div>
+        </div>
+        <a href="{{ route('penjadwalan.create') }}" class="tautan-gelap">Tugaskan jadwal <x-icon name="arrow-right" :size="14" :stroke="2.2" /></a>
+        <span class="persen-ornamen" aria-hidden="true">{{ $persenHadir }}%</span>
+    </section>
+
+    <section class="card kotak-urusan">
+        <div class="card-head">
+            <div>
+                <h2>Kotak urusan</h2>
+                <p>Pengajuan dan catatan absen yang perlu kamu tindak lanjuti.</p>
+            </div>
+            <span class="badge {{ $jumlahUrusan > 0 ? 'badge-terlambat' : 'badge-hadir' }}">{{ $jumlahUrusan > 0 ? $jumlahUrusan.' belum selesai' : 'Semua beres' }}</span>
+        </div>
+
+        @forelse ($pengajuanMenunggu as $pengajuan)
+            <div class="urusan">
+                <span class="avatar {{ $loop->even ? 'tint' : '' }}">{{ $pengajuan->pengguna->inisial }}</span>
+                <div class="urusan-isi">
+                    <strong>{{ $pengajuan->pengguna->nama }} · {{ mb_strtolower($pengajuan->jenis) }} {{ $pengajuan->jumlah_hari }} hari</strong>
+                    <small>{{ $pengajuan->label_tanggal }} · {{ $pengajuan->alasan }}</small>
+                </div>
+                <div class="approve-actions">
+                    <details class="popover-wrap">
+                        <summary class="btn btn-outline btn-xs">Tolak</summary>
+                        <form class="popover-panel" action="{{ route('pengajuan.tolak', $pengajuan) }}" method="POST">
+                            @csrf
+                            @method('PATCH')
+                            <h4>Tolak pengajuan?</h4>
+                            <div class="control sm" style="margin:8px 0 10px">
+                                <input type="text" name="catatan_admin" maxlength="150" placeholder="Alasan penolakan (opsional)" aria-label="Alasan penolakan">
+                            </div>
+                            <button type="submit" class="btn btn-danger btn-xs btn-block">Ya, tolak</button>
+                        </form>
+                    </details>
+                    <form action="{{ route('pengajuan.setujui', $pengajuan) }}" method="POST">
+                        @csrf
+                        @method('PATCH')
+                        <button type="submit" class="btn btn-teal btn-xs"><x-icon name="check" :size="15" :stroke="2.4" />Setujui</button>
+                    </form>
+                </div>
+            </div>
+        @empty
+            @if ($ringkasan['lokasi_belum_valid'] === 0 && $ringkasan['lupa_pulang'] === 0)
+                <div class="empty-state" style="padding:24px 10px">
+                    <x-icon name="check" :size="26" />
+                    <h3>Tidak ada yang menunggu</h3>
+                    <p>Pengajuan baru dan catatan absen yang janggal akan muncul di sini.</p>
+                </div>
+            @endif
+        @endforelse
+
+        @if ($ringkasan['lokasi_belum_valid'] > 0)
+            <a href="{{ route('kehadiran.index') }}" class="urusan urusan-tautan">
+                <span class="icon-box warna-telat"><x-icon name="pin" :size="20" /></span>
+                <div class="urusan-isi">
+                    <strong>{{ $ringkasan['lokasi_belum_valid'] }} absen hari ini lokasinya tidak terverifikasi</strong>
+                    <small>Izin lokasi ditolak atau GPS lemah. Cek di rekap riwayat.</small>
+                </div>
+                <x-icon name="chevron-right" :size="18" />
+            </a>
+        @endif
+        @if ($ringkasan['lupa_pulang'] > 0)
+            <a href="{{ route('kehadiran.index') }}" class="urusan urusan-tautan">
+                <span class="icon-box warna-izin"><x-icon name="clock" :size="20" /></span>
+                <div class="urusan-isi">
+                    <strong>{{ $ringkasan['lupa_pulang'] }} catatan tanpa absen pulang</strong>
+                    <small>Dalam 30 hari terakhir. Hubungi karyawan untuk koreksi.</small>
+                </div>
+                <x-icon name="chevron-right" :size="18" />
+            </a>
+        @endif
+
+        @if ($ringkasan['pengajuan_menunggu'] > $pengajuanMenunggu->count())
+            <a href="{{ route('pengajuan.index') }}" class="link-teal" style="margin-top:14px">Lihat semua {{ $ringkasan['pengajuan_menunggu'] }} pengajuan <x-icon name="arrow-right" :size="14" :stroke="2.2" /></a>
+        @endif
+    </section>
 </div>
 
-<div class="summary-layout">
+<div class="admin-tengah">
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <h2>Baru melewati gerbang</h2>
+                <p>Absen masuk dan pulang terbaru dari seluruh tim</p>
+            </div>
+        </div>
+
+        @if ($aktivitasTerbaru->isEmpty())
+            <div class="empty-state" style="padding:20px 10px">
+                <x-icon name="check" :size="24" />
+                <h3>Sistem siap digunakan</h3>
+                <p>Aktivitas absensi tim akan muncul secara otomatis di sini.</p>
+            </div>
+        @else
+            <div class="gerbang">
+                @foreach ($aktivitasTerbaru as $item)
+                    @php
+                        $pulang = $item->waktu_keluar !== null;
+                        $telat = ! $pulang && $item->penjadwalan->terlambat;
+                    @endphp
+                    <div class="tiket-mini {{ $telat ? 'telat' : '' }} {{ $loop->first ? 'terbaru' : '' }}">
+                        <span class="nama">{{ \Illuminate\Support\Str::of($item->penjadwalan->pengguna->nama)->words(2, '') }}</span>
+                        <b>{{ ($item->waktu_keluar ?? $item->waktu_masuk)->format('H:i') }}</b>
+                        <small>{{ $pulang ? 'pulang' : ($telat ? 'masuk · terlambat' : 'masuk · tepat') }} · {{ ($item->waktu_keluar ?? $item->waktu_masuk)->translatedFormat('d M') }}</small>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </section>
+
     <section class="card">
         <div class="card-head">
             <div>
                 <h2>Kehadiran tim</h2>
-                <p>7 hari terakhir · jumlah karyawan hadir &amp; terlambat</p>
+                <p>7 hari terakhir · jumlah karyawan hadir</p>
             </div>
-            <span class="badge badge-izin">{{ $ringkasan['karyawan_aktif'] }} karyawan aktif</span>
         </div>
 
         <div class="chart" role="img" aria-label="Grafik kehadiran 7 hari terakhir">
@@ -74,49 +161,13 @@
             @endforeach
         </div>
     </section>
-
-    <section class="card">
-        <div class="card-head">
-            <div>
-                <h2>Aktivitas terbaru</h2>
-                <p>Catatan kehadiran terbaru dari seluruh tim</p>
-            </div>
-        </div>
-
-        @if ($aktivitasTerbaru->isEmpty())
-            <div class="empty-state" style="padding:20px 10px">
-                <x-icon name="check" :size="24" />
-                <h3>Sistem siap digunakan</h3>
-                <p>Aktivitas absensi tim akan muncul secara otomatis di sini.</p>
-            </div>
-        @else
-            <div class="activity-list">
-                @foreach ($aktivitasTerbaru as $item)
-                    <div class="activity-item">
-                        <span class="icon-box" style="width:36px;height:36px;flex-shrink:0">
-                            <x-icon name="clock" :size="18" />
-                        </span>
-                        <div>
-                            <p>
-                                <strong>{{ $item->penjadwalan->pengguna->nama }}</strong>
-                                melakukan absen {{ $item->waktu_keluar ? 'pulang' : 'masuk' }}
-                            </p>
-                            <small>
-                                {{ ($item->waktu_keluar ?? $item->waktu_masuk)->translatedFormat('d M Y · H:i') }} WIB
-                            </small>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-        @endif
-    </section>
 </div>
 
-<section class="card" style="margin-top:24px">
+<section class="card" style="margin-top:20px">
     <div class="card-head">
         <div>
             <h2>Absensi hari ini</h2>
-            <p>Pantau status kehadiran seluruh anggota tim yang terjadwal hari ini.</p>
+            <p>Status kehadiran seluruh anggota tim yang terjadwal hari ini.</p>
         </div>
         <a href="{{ route('kehadiran.index') }}" class="link-teal">Buka rekap riwayat <x-icon name="arrow-right" :size="14" :stroke="2.2" /></a>
     </div>
@@ -168,9 +219,4 @@
         </div>
     @endif
 </section>
-
-<div class="info-bar" style="margin-top:24px">
-    <span class="left"><x-icon name="calendar" :size="18" />Atur jam kerja dan penugasan jadwal tim dari menu Penjadwalan.</span>
-    <a href="{{ route('penjadwalan.create') }}">Tugaskan jadwal <x-icon name="arrow-right" :size="14" :stroke="2.2" /></a>
-</div>
 @endsection

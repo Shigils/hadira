@@ -13,12 +13,12 @@
             <stop offset="1" stop-color="#FFFFFF" stop-opacity="0" />
         </linearGradient>
     </defs>
-    <rect x="4" y="4" width="56" height="56" rx="17" fill="#FFF4EA" />
-    <rect x="17" y="16" width="8" height="32" rx="4" fill="#116B78" />
-    <rect x="39" y="16" width="8" height="32" rx="4" fill="#116B78" />
-    <rect x="21" y="29" width="22" height="6.5" rx="3.25" fill="#F5963A" />
-    <circle class="logo-denyut" cx="32" cy="19.5" r="4.2" fill="#F5963A" />
-    <circle class="logo-kepala" cx="32" cy="19.5" r="4.2" fill="#F5963A" />
+    <rect x="4" y="4" width="56" height="56" rx="17" fill="#FAF8F1" />
+    <rect x="17" y="16" width="8" height="32" rx="4" fill="#173A2E" />
+    <rect x="39" y="16" width="8" height="32" rx="4" fill="#173A2E" />
+    <rect x="21" y="29" width="22" height="6.5" rx="3.25" fill="#86AE45" />
+    <circle class="logo-denyut" cx="32" cy="19.5" r="4.2" fill="#9CC45A" />
+    <circle class="logo-kepala" cx="32" cy="19.5" r="4.2" fill="#86AE45" />
     <g clip-path="url(#logo-potong-{{ $id }})">
         <rect class="logo-sapuan" x="14" y="-10" width="18" height="84" fill="url(#logo-kilap-{{ $id }})" transform="skewX(-20)" />
     </g>

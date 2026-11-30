@@ -19,7 +19,7 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
 .muted { color: var(--text-muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-:focus-visible { outline: 3px solid #116B7840; outline-offset: 2px; }
+:focus-visible { outline: 3px solid #21503F66; outline-offset: 2px; }
 
 /* Tombol */
 .btn {
@@ -29,8 +29,8 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
     transition: background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast);
 }
 .btn:active:not(:disabled) { transform: scale(.97); }
-.btn-primary:hover { box-shadow: 0 6px 16px #f5963a33; }
-.btn-primary { background: var(--orange-500); color: #fff; }
+.btn-primary:hover { box-shadow: 0 6px 16px #86ae4540; }
+.btn-primary { background: var(--matcha-500); color: var(--on-matcha); font-weight: 800; }
 .btn-primary:hover { background: var(--orange-600); }
 .btn-teal { background: var(--teal-700); color: #fff; }
 .btn-teal:hover { background: var(--teal-900); }

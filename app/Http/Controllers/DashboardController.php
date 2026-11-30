@@ -6,6 +6,7 @@ use App\Models\Kehadiran;
 use App\Models\PengajuanIzin;
 use App\Models\Pengguna;
 use App\Models\PenjadwalanPengguna;
+use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -62,12 +63,25 @@ class DashboardController extends Controller
             'cuti_menunggu' => $pengguna->cutiMenunggu(today()->year),
         ];
 
-        $terbaru = $milikSaya()
-            ->whereDate('tanggal', '<=', today())
-            ->orderByDesc('tanggal')
+        // Pita pekan ini (Senin–Minggu): jembatan antara riwayat (yang lewat) dan jadwal (yang akan datang)
+        $jadwalPekanIni = $milikSaya()
+            ->whereBetween('tanggal', [today()->startOfWeek()->toDateString(), today()->endOfWeek()->toDateString()])
+            ->get()
+            ->keyBy(fn (PenjadwalanPengguna $p): string => $p->tanggal->toDateString());
+
+        $pekanIni = collect(CarbonPeriod::create(today()->startOfWeek(), today()->endOfWeek()))
+            ->map(fn ($hari): array => ['tanggal' => $hari, 'jadwal' => $jadwalPekanIni->get($hari->toDateString())])
+            ->all();
+
+        // Tiket izin di balik kartu hadir: pengajuan yang masih menunggu didahulukan,
+        // lalu keputusan admin dalam 7 hari terakhir (dicap disetujui/ditolak).
+        $pengajuanTerakhir = $pengguna->pengajuanIzin()
+            ->with('pemroses')
+            ->where(fn ($q) => $q->where('status', PengajuanIzin::MENUNGGU)
+                ->orWhere('diproses_pada', '>=', now()->subDays(7)))
+            ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [PengajuanIzin::MENUNGGU])
             ->orderByDesc('id')
-            ->limit(5)
-            ->get();
+            ->first();
 
         return view('dashboard.karyawan', [
             'salam' => $this->salamWaktu(),
@@ -79,7 +93,8 @@ class DashboardController extends Controller
             'hariIni' => $hariIni,
             'aksi' => $aksi,
             'ringkasan' => $ringkasan,
-            'terbaru' => $terbaru,
+            'pekanIni' => $pekanIni,
+            'pengajuanTerakhir' => $pengajuanTerakhir,
         ]);
     }
 
@@ -94,6 +109,7 @@ class DashboardController extends Controller
         $ringkasan = [
             'total_karyawan' => $totalKaryawan,
             'karyawan_aktif' => $karyawanAktif,
+            'terjadwal' => (clone $kueriHariIni)->count(),
             'sudah_absen' => (clone $kueriHariIni)->has('kehadiran')->count(),
             'belum_absen' => (clone $kueriHariIni)
                 ->doesntHave('kehadiran')
@@ -148,8 +164,15 @@ class DashboardController extends Controller
             ->get();
 
         $aktivitasTerbaru = Kehadiran::query()
-            ->with(['penjadwalan.pengguna'])
+            ->with(['penjadwalan.pengguna', 'penjadwalan.status', 'penjadwalan.jadwal', 'penjadwalan.kehadiran'])
             ->orderByRaw('COALESCE(waktu_keluar, waktu_masuk) DESC')
+            ->limit(5)
+            ->get();
+
+        $pengajuanMenunggu = PengajuanIzin::query()
+            ->with('pengguna')
+            ->where('status', PengajuanIzin::MENUNGGU)
+            ->latest()
             ->limit(4)
             ->get();
 
@@ -161,6 +184,7 @@ class DashboardController extends Controller
             'grafikMingguan' => $grafikMingguan,
             'jadwalHariIni' => $jadwalHariIni,
             'aktivitasTerbaru' => $aktivitasTerbaru,
+            'pengajuanMenunggu' => $pengajuanMenunggu,
         ]);
     }
 

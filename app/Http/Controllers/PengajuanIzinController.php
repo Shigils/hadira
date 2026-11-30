@@ -136,9 +136,18 @@ class PengajuanIzinController extends Controller
             'status' => PengajuanIzin::MENUNGGU,
         ]);
 
+        $pesanTerkirim = 'Pengajuan '.mb_strtolower($data['jenis']).' terkirim dan menunggu persetujuan admin.';
+
+        // Diajukan dari sisi belakang kartu hadir di beranda: kembali ke beranda.
+        if ($request->input('dari') === 'beranda') {
+            return redirect()->route('dashboard')
+                ->with('success', $pesanTerkirim)
+                ->with('izin_terkirim', true);
+        }
+
         return redirect()
             ->route('kehadiran.index', ['bulan' => $mulai->format('Y-m')])
-            ->with('success', 'Pengajuan '.mb_strtolower($data['jenis']).' terkirim dan menunggu persetujuan admin.');
+            ->with('success', $pesanTerkirim);
     }
 
     public function batal(Request $request, PengajuanIzin $pengajuan): RedirectResponse

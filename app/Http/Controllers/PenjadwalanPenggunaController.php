@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Jadwal;
+use App\Models\PengajuanIzin;
 use App\Models\Pengguna;
 use App\Models\PenjadwalanPengguna;
 use App\Models\StatusJadwal;
+use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -185,17 +188,131 @@ class PenjadwalanPenggunaController extends Controller
             ->with('success', 'Penjadwalan berhasil dihapus.');
     }
 
+    /**
+     * Jadwal karyawan ke depan (mulai besok, paling jauh 8 pekan), dikelompokkan per pekan.
+     * Hari ini ada di beranda dan hari yang sudah lewat ada di riwayat, jadi tidak ditampilkan di sini.
+     */
     public function saya(Request $request): View
     {
+        $pengguna = $request->user();
+        $mulai = today()->addDay();
+        $batas = today()->addWeeks(8)->endOfWeek();
+
         $jadwalSaya = PenjadwalanPengguna::query()
             ->with(['jadwal', 'status', 'kehadiran'])
-            ->where('pengguna_id', $request->user()->id)
-            ->whereDate('tanggal', '>=', today())
+            ->where('pengguna_id', $pengguna->id)
+            ->whereBetween('tanggal', [$mulai->toDateString(), $batas->toDateString()])
             ->orderBy('tanggal')
             ->orderBy('id')
-            ->paginate(10);
+            ->get();
 
-        return view('penjadwalan.saya', compact('jadwalSaya'));
+        $pengajuanMenunggu = $pengguna->pengajuanIzin()
+            ->beririsan($mulai->toDateString(), $batas->toDateString())
+            ->where('status', PengajuanIzin::MENUNGGU)
+            ->get();
+
+        $shiftBerikutnya = $jadwalSaya->first(
+            fn (PenjadwalanPengguna $p): bool => ! in_array($p->status->nama, PenjadwalanPengguna::STATUS_TIDAK_HADIR, true)
+        );
+
+        return view('penjadwalan.saya', [
+            'pekan' => $this->susunPekan($jadwalSaya, $pengajuanMenunggu, $mulai),
+            'shiftBerikutnya' => $shiftBerikutnya,
+            // Shift yang paling sering dipakai: namanya tidak perlu diulang di tiap baris
+            'shiftUmum' => $jadwalSaya->countBy('jadwal_id')->sortDesc()->keys()->first(),
+            'kalender' => $this->susunKalender($jadwalSaya, $pengajuanMenunggu, $mulai),
+        ]);
+    }
+
+    /**
+     * Tanda tiap tanggal untuk kalender mini bulan pertama di halaman Jadwal Saya.
+     *
+     * @param  Collection<int, PenjadwalanPengguna>  $jadwalSaya
+     * @param  Collection<int, PengajuanIzin>  $pengajuanMenunggu
+     * @return array{bulan: Carbon, tanda: array<string, string>}
+     */
+    private function susunKalender(Collection $jadwalSaya, Collection $pengajuanMenunggu, Carbon $mulai): array
+    {
+        $tanda = [];
+
+        foreach ($pengajuanMenunggu as $pengajuan) {
+            foreach (CarbonPeriod::create($pengajuan->tanggal_mulai, $pengajuan->tanggal_selesai) as $hari) {
+                $tanda[$hari->toDateString()] = 'menunggu';
+            }
+        }
+
+        foreach ($jadwalSaya as $jadwal) {
+            $tanda[$jadwal->tanggal->toDateString()] = match (true) {
+                $jadwal->status->nama === 'Cuti' => 'cuti',
+                in_array($jadwal->status->nama, PenjadwalanPengguna::STATUS_TIDAK_HADIR, true) => 'izin',
+                $jadwal->status->nama === 'Hadir (dari rumah)' => 'wfh',
+                default => 'kerja',
+            };
+        }
+
+        return ['bulan' => $mulai->copy()->startOfMonth(), 'tanda' => $tanda];
+    }
+
+    /**
+     * Susun hari demi hari dari besok sampai jadwal/pengajuan terakhir, dikelompokkan per pekan (Senin–Minggu).
+     * Hari tanpa jadwal tetap ikut supaya jeda (libur) terlihat di rel.
+     *
+     * @param  Collection<int, PenjadwalanPengguna>  $jadwalSaya
+     * @param  Collection<int, PengajuanIzin>  $pengajuanMenunggu
+     * @return list<array{judul: string, rentang: string, ringkasan: array{kerja: int, tidak_hadir: int, menit: int, wfh: int}, hari: list<array{tanggal: Carbon, jadwal: ?PenjadwalanPengguna, menunggu: ?PengajuanIzin}>}>
+     */
+    private function susunPekan(Collection $jadwalSaya, Collection $pengajuanMenunggu, Carbon $mulai): array
+    {
+        $tanggalTerakhir = collect([
+            $jadwalSaya->max('tanggal'),
+            $pengajuanMenunggu->max('tanggal_selesai'),
+        ])->filter()->max();
+
+        if ($tanggalTerakhir === null) {
+            return [];
+        }
+
+        $perTanggal = $jadwalSaya->keyBy(fn (PenjadwalanPengguna $p): string => $p->tanggal->toDateString());
+        $pekan = [];
+
+        foreach (CarbonPeriod::create($mulai, $tanggalTerakhir) as $hari) {
+            $kunci = $hari->copy()->startOfWeek()->toDateString();
+
+            $pekan[$kunci] ??= [
+                'judul' => match (true) {
+                    $hari->isSameWeek(today()) => 'Sisa pekan ini',
+                    $hari->isSameWeek(today()->addWeek()) => 'Pekan depan',
+                    default => 'Pekan '.$hari->isoWeek(),
+                },
+                'rentang' => $hari->translatedFormat('j M').' – '.$hari->copy()->endOfWeek()->translatedFormat('j M'),
+                'ringkasan' => ['kerja' => 0, 'tidak_hadir' => 0, 'menit' => 0, 'wfh' => 0],
+                'hari' => [],
+            ];
+
+            $jadwalHari = $perTanggal->get($hari->toDateString());
+            if ($jadwalHari !== null) {
+                if (in_array($jadwalHari->status->nama, PenjadwalanPengguna::STATUS_TIDAK_HADIR, true)) {
+                    $pekan[$kunci]['ringkasan']['tidak_hadir']++;
+                } else {
+                    $pekan[$kunci]['ringkasan']['kerja']++;
+                    $pekan[$kunci]['ringkasan']['menit'] += (int) Carbon::parse($jadwalHari->jadwal->jam_masuk)
+                        ->diffInMinutes(Carbon::parse($jadwalHari->jadwal->jam_pulang));
+                    if ($jadwalHari->status->nama === 'Hadir (dari rumah)') {
+                        $pekan[$kunci]['ringkasan']['wfh']++;
+                    }
+                }
+            }
+
+            $pekan[$kunci]['hari'][] = [
+                'tanggal' => $hari->copy(),
+                'jadwal' => $jadwalHari,
+                'menunggu' => $pengajuanMenunggu->first(
+                    fn (PengajuanIzin $p): bool => $hari->between($p->tanggal_mulai, $p->tanggal_selesai)
+                ),
+            ];
+        }
+
+        return array_values($pekan);
     }
 
     /**

@@ -35,9 +35,9 @@ class KehadiranController extends Controller
             'total' => $data->count(),
             'bulan' => $bulan->format('Y-m'),
             'bulanLabel' => $bulan->translatedFormat('F Y'),
-            'periode' => '1 – '.$bulan->copy()->endOfMonth()->translatedFormat('j F Y'),
+            // Karyawan: riwayat berhenti di hari ini (hari mendatang ada di Jadwal Saya)
+            'periode' => '1 – '.($adalahAdmin ? $bulan->copy()->endOfMonth() : $bulan->copy()->endOfMonth()->min(today()))->translatedFormat('j F Y'),
             'status' => $request->input('status'),
-            'bukaFormIzin' => $request->query('aksi') === 'izin' || $request->session()->has('errors'),
         ];
 
         if (! $adalahAdmin) {
@@ -148,7 +148,7 @@ class KehadiranController extends Controller
             $pesan .= ' Status tercatat terlambat.';
         }
 
-        return $this->kembaliKeBeranda($pesan, $lokasi['status']);
+        return $this->kembaliKeBeranda($pesan, $lokasi['status'], 'masuk');
     }
 
     public function keluar(Request $request, Kehadiran $kehadiran): RedirectResponse
@@ -192,7 +192,7 @@ class KehadiranController extends Controller
             $pesan .= ' Tercatat pulang sebelum jam kerja selesai.';
         }
 
-        return $this->kembaliKeBeranda($pesan, $lokasi['status']);
+        return $this->kembaliKeBeranda($pesan, $lokasi['status'], 'keluar');
     }
 
     /**
@@ -218,7 +218,8 @@ class KehadiranController extends Controller
             ->when(
                 $semua,
                 fn ($q) => $q->when($request->pengguna_id, fn ($w, $id) => $w->where('pengguna_id', $id)),
-                fn ($q) => $q->where('pengguna_id', $request->user()->id),
+                // Karyawan hanya melihat yang sudah terjadi; jadwal mendatang ada di halaman Jadwal Saya
+                fn ($q) => $q->where('pengguna_id', $request->user()->id)->whereDate('tanggal', '<=', today()),
             )
             ->orderByDesc('tanggal')
             ->orderByDesc('id')
@@ -329,9 +330,16 @@ class KehadiranController extends Controller
         return $diKantor ? (string) config('absensi.lokasi_kantor', 'Kantor Pusat') : 'Dari rumah';
     }
 
-    private function kembaliKeBeranda(string $pesan, string $statusLokasi): RedirectResponse
+    /**
+     * Kembali ke beranda dengan pesan sukses dan penanda jenis absen untuk animasi stempel di kartu hadir.
+     *
+     * @param  'masuk'|'keluar'  $jenisAbsen
+     */
+    private function kembaliKeBeranda(string $pesan, string $statusLokasi, string $jenisAbsen): RedirectResponse
     {
-        $respons = redirect()->route('dashboard')->with('success', $pesan);
+        $respons = redirect()->route('dashboard')
+            ->with('success', $pesan)
+            ->with('absen_tercatat', $jenisAbsen);
 
         if ($statusLokasi === Kehadiran::LOKASI_TIDAK_TERVERIFIKASI) {
             $respons->with('warning', 'Lokasi tidak terverifikasi (izin lokasi ditolak atau sinyal GPS lemah). Absen tetap tercatat dan akan ditinjau admin.');
