@@ -32,16 +32,26 @@
 
 /* ---------- Tablet: sidebar menjadi menu laci ---------- */
 @media (max-width: 860px) {
+    /* Lembar konten memenuhi layar; rail berubah jadi laci menu yang lebih lebar */
+    .app { padding: 0; }
+    .main { border-radius: 0; min-height: 100vh; }
     .sidebar {
         position: fixed; top: 0; left: 0; bottom: 0; z-index: 60;
-        height: 100dvh; overflow-y: auto;
+        width: 248px; height: 100dvh; overflow-y: auto; align-items: stretch;
+        padding: 22px 0 12px; background: var(--forest-800);
         transform: translateX(-100%); transition: transform .25s ease;
     }
-    .nav-toggle:checked ~ .sidebar { transform: none; box-shadow: 8px 0 32px #0b525d40; }
+    .sidebar .brand { padding: 0 22px; }
+    .sidebar .brand-text { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+    .sidebar .brand .logo-hadira { width: 40px; height: 40px; }
+    .nav-label { text-align: left; padding: 0 24px; }
+    .nav-item { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 48px; padding: 0 14px; font-size: 14px; text-align: left; }
+    .help-box .popover-panel { left: 12px; right: 12px; bottom: calc(100% + 8px); width: auto; }
+    .nav-toggle:checked ~ .sidebar { transform: none; box-shadow: 8px 0 32px #12301f59; }
     .nav-sorot, .nav { view-transition-name: none; }
     .nav-toggle:checked ~ .nav-overlay {
         display: block; position: fixed; inset: 0; z-index: 50;
-        background: #1e2a3266; cursor: pointer;
+        background: #12301f80; cursor: pointer;
     }
 
     /* Bar atas HP/tablet: [menu] [logo Hadira] ...... [lonceng] [avatar], lalu judul halaman di bawahnya */
@@ -53,7 +63,7 @@
     }
     .page-head::before {
         content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 60px;
-        background: #fff; border-bottom: 1px solid var(--line);
+        background: var(--cream); border-bottom: 1px solid var(--line);
     }
     .menu-btn {
         grid-area: menu; display: grid; place-items: center;
@@ -66,8 +76,8 @@
     .head-actions { display: contents; }
     .head-actions > .popover-wrap { grid-area: bell; }
     .head-actions > .user-pill { grid-area: akun; }
-    .bell { width: 38px; height: 38px; background: var(--bg); }
-    .user-pill { height: auto; padding: 0; background: none; }
+    .bell { width: 40px; height: 40px; border-radius: 12px; }
+    .user-pill { height: auto; padding: 0; background: none; border: 0; }
     .user-pill:hover { box-shadow: none; }
     .user-pill .meta { display: none; }
     .popover-panel { width: min(300px, calc(100vw - 32px)); }

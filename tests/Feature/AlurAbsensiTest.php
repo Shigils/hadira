@@ -377,3 +377,259 @@ test('admin tidak dapat mengajukan izin dan cuti tidak dapat dicatat lewat penja
 
     expect(PengajuanIzin::query()->sole()->jumlah_hari)->toBe(2);
 });
+
+test('absen dari kartu hadir beranda mengecap stempel masuk lalu pulang', function (): void {
+    config(['absensi.kantor_lat' => -7.5569, 'absensi.kantor_lng' => 110.7712, 'absensi.radius_meter' => 50]);
+    $this->travelTo(Carbon::parse('2026-11-25 07:55')); // Rabu
+    $hariIni = ($this->jadwalPada)('2026-11-25');
+    $diKantor = ['latitude' => -7.5570, 'longitude' => 110.7712, 'akurasi' => 12];
+
+    $this->actingAs($this->karyawan)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('Geser untuk masuk')
+        ->assertSee('data-geser', false)
+        ->assertSee(route('kehadiran.izin'), false);
+
+    $this->actingAs($this->karyawan)
+        ->post(route('kehadiran.masuk', $hariIni), $diKantor)
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHas('absen_tercatat', 'masuk');
+
+    $this->actingAs($this->karyawan)
+        ->withSession(['absen_tercatat' => 'masuk'])
+        ->get(route('dashboard'))
+        ->assertSee('cap cap-masuk jatuh', false)
+        ->assertSee('Geser untuk pulang');
+
+    $this->travelTo(Carbon::parse('2026-11-25 17:05'));
+    $this->actingAs($this->karyawan)
+        ->patch(route('kehadiran.keluar', $hariIni->fresh()->kehadiran), $diKantor)
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHas('absen_tercatat', 'keluar');
+
+    // Tepat setelah absen pulang, stempel PULANG dicap dengan animasi
+    $this->actingAs($this->karyawan)
+        ->get(route('dashboard'))
+        ->assertSee('cap cap-pulang jatuh', false);
+
+    // Saat beranda dibuka lagi, kedua stempel tetap tampil tanpa animasi
+    $this->actingAs($this->karyawan)
+        ->get(route('dashboard'))
+        ->assertSee('cap cap-masuk', false)
+        ->assertSee('cap cap-pulang', false)
+        ->assertDontSee('jatuh', false)
+        ->assertSee('Absensi hari ini selesai');
+});
+
+test('izin yang diajukan dari balik kartu hadir kembali ke beranda', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-25 09:00')); // Rabu
+
+    $this->actingAs($this->karyawan)
+        ->post(route('kehadiran.izin'), ['dari' => 'beranda', 'jenis' => 'Izin', 'tanggal_mulai' => '2026-11-26', 'alasan' => 'Urusan keluarga'])
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHas('success')
+        ->assertSessionHas('izin_terkirim', true);
+
+    // Kartu langsung menghadap tiket izin dengan stempel "menunggu"
+    $this->actingAs($this->karyawan)
+        ->withSession(['izin_terkirim' => true])
+        ->get(route('dashboard'))
+        ->assertSee('id="tiket-balik" class="tiket-toggle sr-only" checked', false)
+        ->assertSee('cap cap-izin cap-menunggu', false)
+        ->assertSee('Urusan keluarga');
+
+    // Dari halaman riwayat tetap kembali ke riwayat bulan terkait
+    $this->actingAs($this->karyawan)
+        ->post(route('kehadiran.izin'), ['jenis' => 'Izin', 'tanggal_mulai' => '2026-11-27', 'alasan' => 'Keperluan bank'])
+        ->assertRedirect(route('kehadiran.index', ['bulan' => '2026-11']));
+
+    expect(PengajuanIzin::query()->count())->toBe(2);
+});
+
+test('isian izin yang gagal di beranda membuka kartu di sisi izin', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-25 09:00'));
+
+    $this->actingAs($this->karyawan)
+        ->from(route('dashboard'))
+        ->post(route('kehadiran.izin'), ['dari' => 'beranda', 'jenis' => 'Izin', 'tanggal_mulai' => '2026-11-26'])
+        ->assertRedirect(route('dashboard'))
+        ->assertSessionHasErrors('alasan');
+
+    // Halaman beranda berikutnya membawa pesan galat: kartu sudah menghadap sisi izin
+    $this->actingAs($this->karyawan)
+        ->from(route('dashboard'))
+        ->followingRedirects()
+        ->post(route('kehadiran.izin'), ['dari' => 'beranda', 'jenis' => 'Izin', 'tanggal_mulai' => '2026-11-26'])
+        ->assertSee('id="tiket-balik" class="tiket-toggle sr-only" checked', false)
+        ->assertSee('Alasan pengajuan wajib diisi.');
+});
+
+test('beranda admin menampilkan pengajuan menunggu yang bisa langsung disetujui', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-25 09:00'));
+    $pengajuan = $this->karyawan->pengajuanIzin()->create([
+        'jenis' => 'Cuti',
+        'tanggal_mulai' => '2026-11-27',
+        'tanggal_selesai' => '2026-11-27',
+        'alasan' => 'Menghadiri wisuda adik',
+        'status' => PengajuanIzin::MENUNGGU,
+    ]);
+
+    $this->actingAs($this->admin)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('Kotak urusan')
+        ->assertSee('Menghadiri wisuda adik')
+        ->assertSee(route('pengajuan.setujui', $pengajuan), false)
+        ->assertSee('Kehadiran tim')
+        ->assertDontSee('<script', false);
+
+    $this->actingAs($this->admin)
+        ->from(route('dashboard'))
+        ->patch(route('pengajuan.setujui', $pengajuan))
+        ->assertRedirect(route('dashboard'));
+
+    expect($pengajuan->fresh()->status)->toBe(PengajuanIzin::DISETUJUI);
+});
+
+test('tiket izin di beranda karyawan dicap sesuai keputusan admin', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-25 09:00'));
+    $buatPengajuan = fn (string $tanggal, string $alasan): PengajuanIzin => $this->karyawan->pengajuanIzin()->create([
+        'jenis' => 'Izin',
+        'tanggal_mulai' => $tanggal,
+        'tanggal_selesai' => $tanggal,
+        'alasan' => $alasan,
+        'status' => PengajuanIzin::MENUNGGU,
+    ]);
+
+    $disetujui = $buatPengajuan('2026-11-26', 'Mengurus paspor');
+    $this->actingAs($this->admin)->patch(route('pengajuan.setujui', $disetujui))->assertSessionHas('success');
+
+    $this->actingAs($this->karyawan)
+        ->get(route('dashboard'))
+        ->assertSee('cap cap-izin cap-disetujui', false)
+        ->assertSee('DISETUJUI')
+        ->assertSee('pengajuanmu sudah disetujui');
+
+    $ditolak = $buatPengajuan('2026-11-27', 'Acara kantor lain');
+    $this->actingAs($this->admin)
+        ->patch(route('pengajuan.tolak', $ditolak), ['catatan_admin' => 'Sedang tutup buku'])
+        ->assertSessionHas('success');
+
+    $this->actingAs($this->karyawan)
+        ->get(route('dashboard'))
+        ->assertSee('cap cap-izin cap-ditolak', false)
+        ->assertSee('DITOLAK')
+        ->assertSee('Catatan admin: Sedang tutup buku');
+
+    // Pengajuan yang masih menunggu didahulukan di tiket
+    $buatPengajuan('2026-11-30', 'Antar orang tua berobat');
+    $this->actingAs($this->karyawan)
+        ->get(route('dashboard'))
+        ->assertSee('cap cap-izin cap-menunggu', false)
+        ->assertSee('Antar orang tua berobat');
+
+    // Keputusan lebih dari 7 hari lalu tidak lagi ditampilkan
+    PengajuanIzin::query()->delete();
+    $this->travelTo(Carbon::parse('2026-12-10 09:00'));
+    $lama = $buatPengajuan('2026-12-11', 'Sudah lama');
+    $lama->update(['status' => PengajuanIzin::DISETUJUI, 'diproses_pada' => now()->subDays(8)]);
+
+    $this->actingAs($this->karyawan)
+        ->get(route('dashboard'))
+        ->assertDontSee('cap-izin', false)
+        ->assertSee('Nggak bisa masuk?');
+});
+
+test('jadwal saya hanya berisi hari mulai besok dengan rute kantor atau rumah, stempel izin, dan hari libur', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-25 09:00')); // Rabu
+    $buat = fn (string $tanggal, string $status, string $catatan) => PenjadwalanPengguna::query()->create([
+        'pengguna_id' => $this->karyawan->id,
+        'jadwal_id' => $this->jadwal->id,
+        'status_id' => $this->status[$status]->id,
+        'tanggal' => $tanggal,
+        'catatan' => $catatan,
+    ]);
+
+    $buat('2026-11-24', 'Hadir (di kantor)', 'Catatan kemarin');
+    $buat('2026-11-25', 'Hadir (di kantor)', 'Catatan hari ini');
+    $buat('2026-11-26', 'Hadir (di kantor)', 'Rapat vendor besok');
+    $buat('2026-11-27', 'Hadir (dari rumah)', 'Kerja dari rumah');
+    $buat('2026-11-30', 'Cuti', 'Cuti tahunan');
+    $this->karyawan->pengajuanIzin()->create([
+        'jenis' => 'Izin', 'tanggal_mulai' => '2026-12-02', 'tanggal_selesai' => '2026-12-02',
+        'alasan' => 'Urus SIM', 'status' => PengajuanIzin::MENUNGGU,
+    ]);
+
+    $respons = $this->actingAs($this->karyawan)->get(route('penjadwalan.saya'));
+
+    // Hanya satu hari yang terbuka saat halaman dimuat: shift berikutnya (besok)
+    $isi = $respons->getContent();
+    expect(preg_match_all('/name="jadwal-hari"\s+open/', $isi))->toBe(1)
+        ->and(substr_count($isi, 'name="jadwal-hari"'))->toBeGreaterThan(1)
+        ->and($isi)->toMatch('/id="hari-2026-11-26">\s*.*?<details class="hari" name="jadwal-hari"\s+open/s')
+        ->and($isi)->toContain('kal-mini')
+        // Kalender: tanggal shift berikutnya berupa tautan yang sedang dipilih; hari tanpa jadwal bukan tautan
+        ->and($isi)->toMatch('/href="#hari-2026-11-26" data-tanggal="2026-11-26" class="[^"]*dipilih/')
+        ->and($isi)->not->toContain('data-tanggal="2026-11-28"')
+        ->and($isi)->toContain('js/jadwal-saya.js');
+
+    $respons->assertOk()
+        ->assertSee('Berikutnya · besok')
+        ->assertSee('Absen dalam radius')
+        ->assertSee('Kerja dari rumah')
+        ->assertSee('chip-wfh', false)
+        ->assertSee('hari kerja')
+        ->assertSee('hari WFH')
+        ->assertSee('stempel-mini cuti', false)
+        ->assertSee('stempel-mini menunggu', false)
+        ->assertSee('· libur', false)
+        ->assertSee('Pekan depan')
+        ->assertDontSee('Catatan hari ini')
+        ->assertDontSee('Catatan kemarin')
+        ->assertSee(route('dashboard', ['izin' => 1]), false);
+});
+
+test('riwayat karyawan berhenti di hari ini tanpa form izin, rekap admin tetap lengkap', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-25 09:00'));
+    PenjadwalanPengguna::query()->create([
+        'pengguna_id' => $this->karyawan->id, 'jadwal_id' => $this->jadwal->id,
+        'status_id' => $this->status['Hadir (di kantor)']->id, 'tanggal' => '2026-11-24', 'catatan' => 'Sudah lewat',
+    ]);
+    PenjadwalanPengguna::query()->create([
+        'pengguna_id' => $this->karyawan->id, 'jadwal_id' => $this->jadwal->id,
+        'status_id' => $this->status['Hadir (di kantor)']->id, 'tanggal' => '2026-11-27', 'catatan' => 'Belum terjadi',
+    ]);
+
+    $this->actingAs($this->karyawan)
+        ->get(route('kehadiran.index', ['bulan' => '2026-11']))
+        ->assertOk()
+        ->assertSee('Sudah lewat')
+        ->assertDontSee('Belum terjadi')
+        ->assertDontSee('name="alasan"', false)
+        ->assertDontSee('value="terjadwal"', false)
+        ->assertSee(route('dashboard', ['izin' => 1]), false);
+
+    $this->actingAs($this->admin)
+        ->get(route('kehadiran.index', ['bulan' => '2026-11']))
+        ->assertOk()
+        ->assertSee('Belum terjadi');
+});
+
+test('beranda karyawan memuat pita pekan ini dan bisa dibuka langsung di sisi tiket izin', function (): void {
+    $this->travelTo(Carbon::parse('2026-11-25 09:00')); // Rabu
+    ($this->jadwalPada)('2026-11-23');
+    ($this->jadwalPada)('2026-11-26');
+
+    $respons = $this->actingAs($this->karyawan)->get(route('dashboard', ['izin' => 1]));
+
+    $respons->assertOk()
+        ->assertSee('id="tiket-balik" class="tiket-toggle sr-only" checked', false)
+        ->assertSee('pita-hari hari-ini', false)
+        ->assertSee('Jadwal mendatang');
+    expect(substr_count($respons->getContent(), 'class="pita-hari'))->toBe(7);
+
+    $this->actingAs($this->karyawan)
+        ->get(route('dashboard'))
+        ->assertDontSee('id="tiket-balik" class="tiket-toggle sr-only" checked', false);
+});

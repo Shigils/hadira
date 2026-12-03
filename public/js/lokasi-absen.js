@@ -11,7 +11,8 @@ document.querySelectorAll('form[data-absen]').forEach((form) => {
         const tombol = form.querySelector('button[type="submit"]');
         const teksAsli = tombol ? tombol.innerHTML : '';
 
-        const tombolBulat = tombol && tombol.classList.contains('absen-blob');
+        // Tombol bulat (blob) dan knob geser kartu hadir: tampilkan animasi memuat, jangan ganti teksnya
+        const tombolBulat = tombol && tombol.matches('.absen-blob, .geser-knob');
 
         if (tombol) {
             tombol.disabled = true;

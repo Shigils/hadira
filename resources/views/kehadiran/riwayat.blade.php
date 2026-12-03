@@ -4,72 +4,12 @@
 @section('subheading', 'Lihat catatan kehadiran dan status pengajuan izin, sakit, atau cuti kamu.')
 
 @section('head_action')
-    <a href="{{ route('kehadiran.index', ['bulan' => $bulan, 'aksi' => $bukaFormIzin ? null : 'izin']) }}" class="btn btn-primary btn-sm">
+    <a href="{{ route('dashboard', ['izin' => 1]) }}" class="btn btn-primary btn-sm">
         <x-icon name="plus" :size="18" />Ajukan izin / sakit / cuti
     </a>
 @endsection
 
 @section('content')
-@if ($bukaFormIzin)
-    <section class="card card-accent" style="margin-bottom:24px">
-        <div class="card-head">
-            <div>
-                <h2>Ajukan izin, sakit, atau cuti</h2>
-                <p>Pengajuan dikirim ke admin dan baru tercatat di riwayat setelah disetujui.</p>
-            </div>
-            <a href="{{ route('kehadiran.index', ['bulan' => $bulan]) }}" class="btn btn-outline btn-sm">
-                <x-icon name="close" :size="16" />Tutup
-            </a>
-        </div>
-
-        <form action="{{ route('kehadiran.izin') }}" method="POST">
-            @csrf
-            <div class="form-grid">
-                <div class="field">
-                    <label for="jenis-izin">Jenis pengajuan</label>
-                    <div class="control">
-                        <select id="jenis-izin" name="jenis" required>
-                            <option value="Izin" @selected(old('jenis') === 'Izin')>Izin</option>
-                            <option value="Sakit" @selected(old('jenis') === 'Sakit')>Sakit</option>
-                            <option value="Cuti" @selected(old('jenis') === 'Cuti')>Cuti (bisa diajukan {{ max(0, $sisaCuti - $cutiMenunggu) }} hari)</option>
-                        </select>
-                        <x-icon name="chevron-down" :size="16" />
-                    </div>
-                    @error('jenis') <small class="field-error">{{ $message }}</small> @enderror
-                </div>
-                <div class="field">
-                    <label for="alasan-izin">Alasan</label>
-                    <div class="control">
-                        <input id="alasan-izin" type="text" name="alasan" maxlength="150" value="{{ old('alasan') }}" placeholder="Contoh: keperluan keluarga / surat dokter" required>
-                    </div>
-                    @error('alasan') <small class="field-error">{{ $message }}</small> @enderror
-                </div>
-                <div class="field">
-                    <label for="tanggal-mulai">Tanggal mulai</label>
-                    <div class="control">
-                        <input id="tanggal-mulai" type="date" name="tanggal_mulai" value="{{ old('tanggal_mulai', today()->toDateString()) }}" min="{{ today()->subDays(7)->toDateString() }}" required>
-                    </div>
-                    @error('tanggal_mulai') <small class="field-error">{{ $message }}</small> @enderror
-                </div>
-                <div class="field">
-                    <label for="tanggal-selesai">Tanggal selesai <span class="muted">(opsional)</span></label>
-                    <div class="control">
-                        <input id="tanggal-selesai" type="date" name="tanggal_selesai" value="{{ old('tanggal_selesai') }}" min="{{ today()->subDays(7)->toDateString() }}">
-                    </div>
-                    @error('tanggal_selesai') <small class="field-error">{{ $message }}</small> @enderror
-                </div>
-            </div>
-            <div class="form-actions">
-                <small>Izin &amp; cuti untuk hari ini atau sesudahnya. Sakit boleh mundur maks. 7 hari. Maks. 14 hari per pengajuan.</small>
-                <div class="group">
-                    <a href="{{ route('kehadiran.index', ['bulan' => $bulan]) }}" class="btn btn-outline btn-sm">Batal</a>
-                    <button type="submit" class="btn btn-primary btn-sm">Kirim pengajuan</button>
-                </div>
-            </div>
-        </form>
-    </section>
-@endif
-
 <div class="stats">
     <article class="card stat">
         <div class="stat-top">Hadir <x-icon name="cal-check" :size="20" class="c-green" /></div>
@@ -160,7 +100,6 @@
                 <option value="sakit" @selected($status === 'sakit')>Sakit</option>
                 <option value="cuti" @selected($status === 'cuti')>Cuti</option>
                 <option value="tanpa-keterangan" @selected($status === 'tanpa-keterangan')>Tanpa keterangan</option>
-                <option value="terjadwal" @selected($status === 'terjadwal')>Terjadwal</option>
             </select>
             <x-icon name="chevron-down" :size="16" />
         </div>

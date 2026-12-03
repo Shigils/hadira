@@ -1,44 +1,58 @@
-/* Design tokens — diambil dari file Figma Hadira, kanvas 1440px. */
+/* Design tokens — tema "Matcha": hijau hutan + hijau matcha di atas krem hangat. */
 :root {
-    /* Warna */
-    --teal-900: #0B525D;
-    --teal-700: #116B78;   /* sidebar, hero, tombol sekunder */
-    --teal-600: #2A8794;   /* kotak bantuan, lingkaran dekoratif */
-    --teal-50:  #EAF4F5;   /* bar info */
-    --orange-500: #F5963A; /* tombol utama, menu aktif */
-    --orange-600: #E3801F;
-    --peach-300: #F4CDBA;  /* avatar */
+    /* Palet utama */
+    --forest-900: #12301F;
+    --forest-800: #173A2E;  /* rail navigasi, kartu gelap */
+    --forest-700: #21503F;  /* menu aktif, tautan, tombol sekunder */
+    --forest-500: #3F6B57;
+    --matcha-500: #9CC45A;  /* aksen utama: tombol utama, stempel, sorotan */
+    --matcha-600: #86AE45;
+    --matcha-100: #EAF4DA;  /* latar lembut */
+    --cream: #FAF8F1;       /* lembar konten */
+    --peach-300: #F6D9C4;   /* avatar */
 
-    --bg: #F5F6F8;
+    /* Nama lama tetap ada sebagai alias, supaya halaman yang belum dirombak ikut tema baru */
+    --teal-900: var(--forest-800);
+    --teal-700: var(--forest-700);
+    --teal-600: var(--forest-500);
+    --teal-50:  var(--matcha-100);
+    --orange-500: var(--matcha-500);
+    --orange-600: var(--matcha-600);
+
+    --bg: #F1EFE6;
     --surface: #FFFFFF;
-    --line: #E8EBEF;
-    --field-disabled: #F0F1F3;
+    --line: #E6E3D7;
+    --field-disabled: #F0EEE6;
 
-    --text-strong: #1E2A32;
-    --text-body: #4A5964;
-    --text-muted: #8A97A1;
+    --text-strong: #17271F;
+    --text-body: #4C5A51;
+    --text-muted: #6B776F;   /* kontras >= 4.5:1 di atas krem */
+    --on-matcha: #173A2E;    /* teks di atas tombol matcha */
 
-    --green: #2E9E6B;  --green-bg: #E9F6EF;
-    --amber: #B96A1B;  --amber-bg: #FFF1E2;
-    --blue:  #2F6FD0;  --blue-bg:  #EDF3FC;
-    --gray:  #8A97A1;
+    /* Warna status */
+    --green: #2E7D4F;  --green-bg: #E3F1E4;
+    --amber: #B5501F;  --amber-bg: #FCE7DC;   /* terlambat */
+    --blue:  #5B4FC4;  --blue-bg:  #ECE9FA;   /* izin/sakit/cuti */
+    --gray:  #7C877F;
 
     /* Bentuk */
-    --radius-card: 20px;
-    --radius-md: 12px;
-    --radius-sm: 8px;
-    --shadow-card: 0 2px 12px #1e2a3209;
+    --radius-sheet: 34px;
+    --radius-card: 28px;
+    --radius-md: 14px;
+    --radius-sm: 10px;
+    --shadow-card: 0 1px 0 #e6e3d7;
 
     /* Tipografi */
-    --font-ui: 'Outfit', system-ui, sans-serif;
-    --font-head: 'Sora', 'Outfit', system-ui, sans-serif;
+    --font-ui: 'Nunito Sans', system-ui, sans-serif;
+    --font-head: 'Nunito Sans', system-ui, sans-serif;
 
     /* Ukuran layout */
-    --sidebar-w: 224px;
-    --page-pad-x: 36px;
+    --sidebar-w: 96px;
+    --page-pad-x: 32px;
 
     /* Gerak: singkat, melambat saat datang */
     --ease-out: cubic-bezier(.22, .61, .36, 1);
+    --ease-pegas: cubic-bezier(.34, 1.35, .64, 1);
     --dur-fast: .15s;
     --dur-base: .24s;
 }
